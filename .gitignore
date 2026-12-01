@@ -21,3 +21,11 @@ dist/ba_root/mods/stats/stats.json.backup
 dist/ba_root/mods/docui/private_hud.py
 dist/ba_root/mods/stats/stats.json
 dist/ba_root/mods/stats/stats.json.backup
+dist/ba_root/mods/bcsserverdata.db
+dist/ba_root/mods/changenode.py
+dist/ba_root/mods/createnode.py
+/dist/ba_root/mods/features/bots
+dist/ba_root/mods/features/__init__.py
+dist/ba_root/mods/features/__init__.py
+dist/ba_root/mods/features/__init__.py
+dist/ba_root/config.json
