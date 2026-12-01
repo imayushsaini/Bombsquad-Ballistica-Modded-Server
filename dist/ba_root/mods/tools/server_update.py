@@ -17,17 +17,23 @@ VERSION = 91
 def check():
     _thread.start_new_thread(checkChangelog, ())
 
-    bascenev1.apptimer(15, postStatus)
+    bascenev1.apptimer(25, postStatus)
 
 
 def postStatus():
-    link = 'https://bcsserver.69420555.xyz/ping'
-    data = {'name': babase.app.classic.server._config.party_name,
-            'ip': _babase.our_ip,
-            'port': str(bascenev1.get_game_port()),
-            'build': babase.app.env.engine_build_number,
-            'bcsversion': VERSION}
-    _thread.start_new_thread(postRequest, (link, data,))
+    try:
+        ip = getattr(_babase, 'our_ip', None)
+        if not ip:
+            return
+        link = 'https://bcsserver.69420555.xyz/ping'
+        data = {'name': babase.app.classic.server._config.party_name,
+                'ip': ip,
+                'port': str(bascenev1.get_game_port()),
+                'build': babase.app.env.engine_build_number,
+                'bcsversion': VERSION}
+        _thread.start_new_thread(postRequest, (link, data,))
+    except Exception:
+        pass
 
 
 def postRequest(link, data):
