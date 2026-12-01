@@ -1140,6 +1140,12 @@ class Chooser:
             self._ready = True
             self._update_text()
 
+            try:
+                import _baclassic
+                _baclassic.mark_roster_dirty()
+            except Exception:
+                pass
+
             # Inform the session that this player is ready.
             _bascenev1.getsession().handlemessage(PlayerReadyMessage(self))
 

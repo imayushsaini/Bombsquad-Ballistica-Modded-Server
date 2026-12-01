@@ -219,8 +219,6 @@ class UIAssetSet:
     inventory_icon: bauiv1.TextureHandle
     #: Store glyph on the root ui bar.
     store_icon: bauiv1.TextureHandle
-    #: Seasonal store-button decoration.
-    store_character_xmas: bauiv1.TextureHandle
     #: Coin (tickets currency) icon on the root ui bar.
     coin: bauiv1.TextureHandle
     #: Tickets meter icon on the root ui bar.
@@ -255,7 +253,6 @@ class UIAssetSet:
         leaderboards_icon: bauiv1.TextureHandle,
         inventory_icon: bauiv1.TextureHandle,
         store_icon: bauiv1.TextureHandle,
-        store_character_xmas: bauiv1.TextureHandle,
         coin: bauiv1.TextureHandle,
         tickets: bauiv1.TextureHandle,
         lock: bauiv1.TextureHandle,
@@ -279,7 +276,6 @@ class UIAssetSet:
         self.leaderboards_icon = leaderboards_icon
         self.inventory_icon = inventory_icon
         self.store_icon = store_icon
-        self.store_character_xmas = store_character_xmas
         self.coin = coin
         self.tickets = tickets
         self.lock = lock
@@ -528,7 +524,6 @@ def set_ui_asset_set(assets: UIAssetSet) -> None:
         ('leaderboards_icon', assets.leaderboards_icon),
         ('inventory_icon', assets.inventory_icon),
         ('store_icon', assets.store_icon),
-        ('store_character_xmas', assets.store_character_xmas),
         ('coin', assets.coin),
         ('tickets', assets.tickets),
         ('lock', assets.lock),

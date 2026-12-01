@@ -195,6 +195,15 @@ class HostUIClientPage:
             return _classicassets.strings.host_ui.role_admin
         return _classicassets.strings.host_ui.role_member
 
+    def get_network_details(self, client_id: int) -> dict[str, str]:
+        """The member's network/location info (city, state, isp, country).
+
+        Safe: The C++ layer returns only geographical/provider metadata,
+        never exposing the raw client IP address. Returns empty dict if
+        the feature is disabled via environment variable.
+        """
+        return _get_client_ip_details(client_id)
+
     def build(
         self, route: DocUIRoute, client_id: int, viewer: int
     ) -> bacommon.docui.v2.Response:
@@ -498,10 +507,21 @@ def _ping_text(client_id: int) -> str | babase.LangStr:
     return '?' if ping < 0 else hstrs.ping_value(ms=str(round(ping)))
 
 
+def _get_client_ip_details(client_id: int) -> dict[str, str]:
+    """Retrieve IP details from C++ layer (safely without raw IP)."""
+    try:
+        import _baclassic
+        if hasattr(_baclassic, 'get_client_ip_details'):
+            return _baclassic.get_client_ip_details(client_id) or {}
+    except Exception:
+        pass
+    return {}
+
+
 def _client_fields(
     page: HostUIClientPage, client_id: int, *, with_account: bool
 ) -> list[_Field]:
-    """The member's account (``with_account``), ping and role."""
+    """The member's account (``with_account``), ping, role, and location info."""
     host_ui = _host_ui()
     hstrs = _classicassets.strings.host_ui
     fields: list[_Field] = []
@@ -525,6 +545,26 @@ def _client_fields(
     role = page.get_role_text(client_id)
     if role is not None:
         fields.append((hstrs.role_label, role, False))
+
+    # IP location details from C++ layer (country, city, state, isp)
+    # Only returned if environment variable is set in C++ layer.
+    net_info = page.get_network_details(client_id)
+    if net_info:
+        country = net_info.get('country', '')
+        flag = net_info.get('flag', '')
+        country_str = f'{flag} {country}'.strip() if flag else country
+        if country_str:
+            fields.append(('Country', country_str, False))
+        city = net_info.get('city', '')
+        if city:
+            fields.append(('City', city, False))
+        state = net_info.get('state', '') or net_info.get('region', '')
+        if state:
+            fields.append(('State', state, False))
+        isp = net_info.get('isp', '')
+        if isp:
+            fields.append(('ISP', isp, False))
+
     return fields
 
 

@@ -45,3 +45,42 @@ def request_main_ui() -> None:
         return
 
     babase.app.classic.request_main_ui()
+
+
+def get_ip_info(ip: str) -> dict:
+    """Retrieve IP info from tools.ip_resolver."""
+    try:
+        from tools import ip_resolver
+        return ip_resolver.get_ip_info(ip)
+    except Exception:
+        logging.exception('Failed to get IP info')
+        return {}
+
+
+def filter_roster_depiction(
+    client_id: int,
+    account_id: str,
+    display_name: str,
+    depiction: dict | None,
+    flag: str,
+) -> dict | str | None:
+    """Hook to modify player name depiction in the party window on the fly.
+
+    Called when the server builds the party roster for clients.
+    - If it returns None: default depiction (with flag) is used.
+    - If it returns a dict: it is serialized into the depiction JSON.
+    - If it returns a str: it is used as the depiction JSON directly.
+    """
+    try:
+        import custom_hooks
+        if hasattr(custom_hooks, 'filter_roster_depiction'):
+            return custom_hooks.filter_roster_depiction(
+                client_id=client_id,
+                account_id=account_id,
+                display_name=display_name,
+                depiction=depiction,
+                flag=flag,
+            )
+    except Exception:
+        logging.exception('Error in custom_hooks.filter_roster_depiction')
+    return None

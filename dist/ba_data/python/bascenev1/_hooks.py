@@ -24,24 +24,66 @@ def launch_main_menu_session() -> None:
     _bascenev1.new_host_session(babase.app.classic.get_main_menu_session())
 
 
-def _icon_texture(ref: str) -> bascenev1.Texture:
+def _icon_texture(ref: str) -> Optional[bascenev1.Texture]:
     # Our own icons are qualified refs; a mod's set_icon_info() may
     # still pass a legacy texture name, which loads through the same
     # legacy-name path as bs.gettexture() rather than failing.
-    if ':' in ref:
-        return texture_from_ref(ref)
-    return _bascenev1.gettexture(ref)
+    if not ref:
+        try:
+            return _bascenev1.gettexture('neoSpazIcon')
+        except Exception:
+            return None
+    try:
+        if ':' in ref:
+            return texture_from_ref(ref)
+        return _bascenev1.gettexture(ref)
+    except Exception:
+        try:
+            return _bascenev1.gettexture('neoSpazIcon')
+        except Exception:
+            return None
+
+
+def _get_player_icon_impl(sessionplayer: bascenev1.SessionPlayer) -> dict[str, Any]:
+    try:
+        info = sessionplayer.get_icon_info()
+    except Exception:
+        info = None
+    if not isinstance(info, dict):
+        return {}
+    tex = _icon_texture(info.get('texture', ''))
+    tint_tex = _icon_texture(info.get('tint_texture', ''))
+    if tex is None or tint_tex is None:
+        return {}
+    return {
+        'texture': tex,
+        'tint_texture': tint_tex,
+        'tint_color': info.get('tint_color', (1.0, 1.0, 1.0)),
+        'tint2_color': info.get('tint2_color', (1.0, 1.0, 1.0)),
+        'tint3_color': info.get('tint3_color', (1.0, 1.0, 1.0)),
+    }
 
 
 def get_player_icon(sessionplayer: bascenev1.SessionPlayer) -> dict[str, Any]:
-    info = sessionplayer.get_icon_info()
-    return {
-        'texture': _icon_texture(info['texture']),
-        'tint_texture': _icon_texture(info['tint_texture']),
-        'tint_color': info['tint_color'],
-        'tint2_color': info['tint2_color'],
-        'tint3_color': info.get('tint3_color', (1.0, 1.0, 1.0)),
-    }
+    ctx = None
+    try:
+        activity = _bascenev1.get_foreground_host_activity()
+        if activity is not None:
+            ctx = activity.context
+        if ctx is None:
+            session = _bascenev1.get_foreground_host_session()
+            if session is not None:
+                ctx = session.context
+    except Exception:
+        ctx = None
+
+    if ctx is not None:
+        with ctx:
+            return _get_player_icon_impl(sessionplayer)
+    try:
+        return _get_player_icon_impl(sessionplayer)
+    except Exception:
+        return {}
 
 
 def filter_chat_message(msg: str, client_id: int) -> str | None:
