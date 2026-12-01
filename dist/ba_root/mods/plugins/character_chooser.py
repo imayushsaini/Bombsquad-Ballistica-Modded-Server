@@ -41,9 +41,15 @@ from babase._language import Lstr
 if TYPE_CHECKING:
     from typing import Any, List, Dict, Union, Sequence, Optional
 import weakref
+import bascenev1 as bs
 from bascenev1._lobby import ChangeMessage, PlayerReadyMessage
 from bascenev1 import _lobby
 from bascenev1lib.actor.spazappearance import *
+
+
+_NAME_BOX_WIDTH = 180.0
+_NAME_BOX_HEIGHT = 40.0
+_NAME_BOX_LEFT = -100.0
 
 
 def __init__(self, vpos: float, sessionplayer: bs.SessionPlayer,
@@ -107,7 +113,7 @@ def __init__(self, vpos: float, sessionplayer: bs.SessionPlayer,
     self._text_node = bs.newnode('text',
                                  delegate=self,
                                  attrs={
-                                     'position': (-100, self._vpos),
+                                     'position': (_NAME_BOX_LEFT, self._vpos),
                                      'maxwidth': 190,
                                      'shadow': 0.5,
                                      'vr_depth': -20,
@@ -183,6 +189,11 @@ def _set_ready(self, ready: bool) -> None:
         self._ready = False
         self._update_text()
         self._sessionplayer.setname('untitled', real=False)
+        try:
+            import _baclassic
+            _baclassic.mark_roster_dirty()
+        except Exception:
+            pass
     elif ready == True:
         self.characterchooser = True
         self._sessionplayer.assigninput(
@@ -233,10 +244,20 @@ def _set_ready(self, ready: bool) -> None:
                                     real=True)
         self._ready = True
         self._update_text()
+        try:
+            import _baclassic
+            _baclassic.mark_roster_dirty()
+        except Exception:
+            pass
     else:
 
         # Inform the session that this player is ready.
         bs.getsession().handlemessage(PlayerReadyMessage(self))
+        try:
+            import _baclassic
+            _baclassic.mark_roster_dirty()
+        except Exception:
+            pass
 
 
 def handlemessage(self, msg: Any) -> Any:
@@ -345,9 +366,25 @@ def _update_text(self) -> None:
     self._text_node.text = text
 
 
+def update_position(self) -> None:
+    """Update this chooser's position."""
+    assert self._text_node
+    offs = self._team_offset()
+    bs.animate_array(
+        self._text_node,
+        'position',
+        2,
+        {
+            0: self._text_node.position,
+            0.1: (_NAME_BOX_LEFT + offs, self._vpos + 23),
+        },
+    )
+    self._slide_icon_into_place()
+
+
 def enable():
     _lobby.Chooser.__init__ = __init__
     _lobby.Chooser._set_ready = _set_ready
-
+    _lobby.Chooser.update_position = update_position
     _lobby.Chooser._update_text = _update_text
     _lobby.Chooser.handlemessage = handlemessage

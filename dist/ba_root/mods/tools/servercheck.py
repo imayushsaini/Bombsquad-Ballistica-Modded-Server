@@ -59,6 +59,8 @@ class ServerCheck:
     """A class to check for new players and handle their joining process."""
 
     def __init__(self) -> None:
+        global _server_check_instance
+        _server_check_instance = self
         self.players: List[str] = []
         self.ip_client_map: Dict[str, List[int]] = {}
         self.device_client_map: Dict[str, List[int]] = {}
@@ -119,10 +121,10 @@ class ServerCheck:
             client_map[key] = [client_id]
         else:
             client_map[key].append(client_id)
-            if len(client_map[key]) >= settings['maxAccountPerIP']:
+            if len(client_map[key]) >= settings.get('max_account_per_ip', 3):
                 self._disconnect_player(
                     client_id,
-                    f"Only {settings['maxAccountPerIP']} players per {limit_type} allowed, disconnecting this device.",
+                    f"Only {settings.get('max_account_per_ip', 3)} players per {limit_type} allowed, disconnecting this device.",
                     f'Player disconnected, reached max players per {limit_type} || {account_id}',
                 )
                 return False
@@ -347,7 +349,7 @@ def _fetch_and_register_new_player(pbid: str, ip: str, device_id: str, client_id
     """
     # Print first time welcome message
     bs.broadcastmessage(
-        settings["firstTimeJoinMsg"],
+        settings.get("first_time_join_msg", "Welcome to the server"),
         color=(0.6, 0.8, 0.6),
         transient=True,
         clients=[client_id],
@@ -388,7 +390,7 @@ def _setup_and_verify_player(pbid: str, player_data: Dict[str, Any], ip: str, de
     _setup_client_data_structures(pbid, player_data, ip, device_id)
 
     # 2. Enforce the minimum account age requirement
-    if get_account_age(player_data.get("creationDate", "")) < settings["minAgeToJoinInHours"]:
+    if get_account_age(player_data.get("creationDate", "")) < settings.get("min_age_to_join_in_hours", 24):
         kick_client(
             client_id,
             "New Accounts not allowed here, come back later",
@@ -404,8 +406,9 @@ def _setup_and_verify_player(pbid: str, player_data: Dict[str, Any], ip: str, de
 
     # 4. Display welcome message for returning/existing players
     if not is_new:
+        welcome_prefix = settings.get("regular_welcome_msg", "Welcome Back")
         bs.broadcastmessage(
-            settings["regularWelcomeMsg"] + " " + display_string,
+            f"{welcome_prefix} {display_string}",
             color=(0.6, 0.8, 0.6),
             transient=True,
             clients=[client_id],
@@ -673,7 +676,7 @@ def register_new_profile(pb_id: str, display_string: str, creation_date: str) ->
 
 def check_and_enforce_account_age(pb_id: str, creation_date: str) -> None:
     """Kicks the player if their account age is below the configured threshold."""
-    if get_account_age(creation_date) < settings["minAgeToJoinInHours"]:
+    if get_account_age(creation_date) < settings.get("min_age_to_join_in_hours", 24):
         msg = "New Accounts not allowed to play here, come back tmrw."
         logger.log(f"{pb_id} || kicked > new account")
         kick_by_pb_id(pb_id, msg)
@@ -781,5 +784,12 @@ def account_check(account_id: str, ip: str, client_id: int) -> None:
                     babase.CallPartial(bs.disconnect_client, client_id, 2), from_other_thread=True)
 
 
-# Instantiate the server check
-server_check = ServerCheck()
+_server_check_instance: Optional[ServerCheck] = None
+
+
+def get_server_check() -> ServerCheck:
+    """Return the singleton ServerCheck instance, creating it if needed."""
+    global _server_check_instance
+    if _server_check_instance is None:
+        _server_check_instance = ServerCheck()
+    return _server_check_instance

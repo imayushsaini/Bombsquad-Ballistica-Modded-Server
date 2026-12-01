@@ -234,7 +234,7 @@ settings = setting.get_settings_data()
 
 
 def settings_distribution():
-    return settings["elPatronPowerups"]["settings"]
+    return settings.get("el_patron_powerups", {}).get("settings", {})
 
 
 apg = babase.app.config
@@ -245,7 +245,7 @@ config = apg['PPM Settings']
 
 
 def default_powerups():
-    return settings["elPatronPowerups"]["Quantity"]
+    return settings.get("el_patron_powerups", {}).get("quantity", {})
 
 
 config['Powerups'] = default_powerups()

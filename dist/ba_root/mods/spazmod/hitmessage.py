@@ -11,7 +11,7 @@ our_settings = setting.get_settings_data()
 def handle_hit(mag, pos):
     if not mag: return
     # Send Screen Texts in enabled
-    if our_settings['enableHitTexts']:
+    if our_settings.get('enable_hit_texts', True):
         try:
             if mag >= 110:
                 PopupText("#PRO !", color=(1, 0.2, 0.2), scale=1.6,

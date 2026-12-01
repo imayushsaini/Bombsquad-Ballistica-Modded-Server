@@ -17,9 +17,9 @@ setti = setting.get_settings_data()
 class textonmap:
 
     def __init__(self):
-        data = setti['textonmap']
-        left = data['bottom left watermark']
-        top = data['top watermark']
+        data = setti.get('text_on_map', {})
+        left = data.get('bottom_left_watermark', '')
+        top = data.get('top_watermark', '')
         nextMap = ""
         try:
             nextMap = bs.get_foreground_host_session().get_next_game_description().evaluate()
@@ -31,7 +31,7 @@ class textonmap:
         except:
             pass
         self.index = 0
-        self.highlights = data['center highlights']["msg"]
+        self.highlights = data.get('center_highlights', {}).get("msg", [])
         self.left_watermark(left)
         self.top_message(top)
         self.nextGame(nextMap)
@@ -39,17 +39,18 @@ class textonmap:
         if hasattr(_babase, "season_ends_in_days"):
             if _babase.season_ends_in_days < 9:
                 self.season_reset(_babase.season_ends_in_days)
-        if setti["leaderboard"]["enable"]:
+        if setti.get("leaderboard", {}).get("enable", True):
             self.leaderBoard()
         self.highlight_node = None
         if self.highlights:
             self.highlights_init()
 
     def _get_highlight_color(self):
-        if setti["textonmap"]['center highlights']["randomColor"]:
+        ch = setti.get("text_on_map", {}).get("center_highlights", {})
+        if ch.get("random_color", True):
             return ((0 + random.random() * 1.0), (0 + random.random() * 1.0),
                     (0 + random.random() * 1.0))
-        return tuple(setti["textonmap"]["center highlights"]["color"])
+        return tuple(ch.get("color", [1, 0, 0]))
 
     def highlights_init(self):
         if not self.highlights:
@@ -66,7 +67,7 @@ class textonmap:
                                              'color': color
                                          })
 
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(self.highlight_node, 'highlight', 'scale', 1.0)
 
         # Set blanking timer for blink effect after 6s and update timer every 8s
@@ -100,7 +101,7 @@ class textonmap:
                               'position': (25, 67),
                               'color': (0.7, 0.7, 0.7)
                           })
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(node, 'watermark', 'scale', 0.7)
 
     def nextGame(self, text):
@@ -115,7 +116,7 @@ class textonmap:
                               'position': (-25, 16),
                               'color': (0.5, 0.5, 0.5)
                           })
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(node, 'next_match', 'scale', 0.7)
 
     def season_reset(self, text):
@@ -130,7 +131,7 @@ class textonmap:
                               'position': (-25, 34),
                               'color': (0.6, 0.5, 0.7)
                           })
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(node, 'next_match', 'scale', 0.5)
 
     def restart_msg(self):
@@ -147,7 +148,7 @@ class textonmap:
                     'position': (-25, 54),
                     'color': (1, 0.5, 0.7)
                 })
-            import private_hud
+            from docui import private_hud
             private_hud.register_node(_babase.get_foreground_host_activity().restart_msg, 'next_match', 'scale', 0.5)
 
     def top_message(self, text):
@@ -161,7 +162,7 @@ class textonmap:
                               'position': (0, -70),
                               'color': (1, 1, 1)
                           })
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(node, 'watermark', 'scale', 0.7)
 
     def leaderBoard(self):
@@ -169,7 +170,7 @@ class textonmap:
         if not names:
             return
 
-        show_bars = setti.get("leaderboard", {}).get("barsBehindName", True)
+        show_bars = setti.get("leaderboard", {}).get("bars_behind_name", True)
 
         # Color definitions for ranks
         text_colors = [
@@ -206,7 +207,7 @@ class textonmap:
                     'opacity': 0.5,
                     'color': bar_color
                 })
-                import private_hud
+                from docui import private_hud
                 private_hud.register_node(img_node, 'leaderboard', 'opacity', 0.5)
 
             display_name = (name or "Unknown")[:10]
@@ -221,5 +222,5 @@ class textonmap:
                 'scale': 0.7,
                 'color': txt_color
             })
-            import private_hud
+            from docui import private_hud
             private_hud.register_node(txt_node, 'leaderboard', 'scale', 0.7)

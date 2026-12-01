@@ -105,10 +105,10 @@ class Tag(object):
                                    })
         mnode.connectattr('output', self.tag_text, 'position')
 
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(self.tag_text, 'tag', 'scale', 0.01)
 
-        if sett.get("enableTagAnimation", False):
+        if sett.get("enable_tag_animation", False):
             bs.animate_array(node=self.tag_text, attr='color', size=3, keys={
                 0.2: (2, 0, 2),
                 0.4: (2, 2, 0),
@@ -152,7 +152,7 @@ class Rank(object):
                                     })
         mnode.connectattr('output', self.rank_text, 'position')
 
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(self.rank_text, 'rank', 'scale', 0.01)
 
 
@@ -175,7 +175,7 @@ class HitPoint(object):
                                     'h_align': 'center'})
         self.m.connectattr('output', self._Text, 'position')
 
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(self._Text, 'hptag', 'scale', 0.01)
 
     def update(self, hp):
@@ -212,7 +212,7 @@ class Ping(object):
                                     })
         self.m.connectattr('output', self.ping_text, 'position')
 
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(self.ping_text, 'ping', 'scale', 0.01)
 
         self.update()

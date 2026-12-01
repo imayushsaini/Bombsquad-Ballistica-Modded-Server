@@ -1,168 +1,373 @@
-# To configure your server, create a config.toml file in the same directory
-# as the ballisticakit_server script. The config_template.toml file can be
-# copied or renamed as a convenient starting point.
+# =============================================================================
+# BombSquad Community Server (BCSv2) Configuration
+# =============================================================================
+# This file defines all server and mod settings in TOML format.
+# All keys strictly follow snake_case naming conventions.
+# Lines beginning with '#' are comments explaining allowed values and purpose.
+# You can edit this file directly, or use the Web API (/api/server-settings).
+# =============================================================================
 
-# Uncomment any of these values to override defaults.
+# -----------------------------------------------------------------------------
+# General & Server Settings
+# -----------------------------------------------------------------------------
+# Public display name of the server shown in the lobby and server list.
+host_name = " BCSv2 "
 
-# Name of our server in the public parties list.
-party_name = "BombSquad Community Server"
+# When enabled, only accounts in whitelist can join the server.
+whitelist = false
 
-# If true, your party will show up in the global public party list
-# Otherwise it will still be joinable via LAN or connecting by IP
-# address.
-party_is_public = true
+# Whether to use BombSquad V2 account system.
+use_v2_account = true
 
-# If true, all connecting clients will be authenticated through the
-# master server to screen for fake account info. Generally this
-# should always be enabled unless you are hosting on a LAN with no
-# internet connection.
-authenticate_clients = true
+# Use SQLite database engine for storing player data and statistics.
+use_sqlite = true
 
-# IDs of server admins. Server admins are not kickable through the default
-# kick vote system and they are able to kick players without a vote. To get
-# your account id, enter 'getaccountid' in settings->advanced->enter-code.
-admins = ["pb-yOuRAccOuNtIdHErE", "pb-aNdMayBeAnotherHeRE"]
+# Mask account IDs in game roster to protect privacy.
+anti_id_revealer = false
 
-# Whether the default kick-voting system is enabled.
-enable_default_kick_voting = true
+# Allow sending anonymized gameplay stats to community server list.
+contribute_data = true
 
-# To be included in the public server list, your server MUST be
-# accessible via an ipv4 address. By default, the master server will
-# try to use the address your server contacts it from, but this may
-# be an ipv6 address these days so you may need to provide an ipv4
-# address explicitly.
-#public_ipv4_address = "123.123.123.123"
+# Maximum simultaneous player connections allowed from a single IP address.
+# Range: min: 1, max: 20
+max_account_per_ip = 3
 
-# You can optionally provide an ipv6 address for your server for the
-# public server list. Unlike ipv4, a server is not required to have
-# an ipv6 address to appear in the list, but is still good to
-# provide when available since more and more devices are using ipv6
-# these days. Your server's ipv6 address will be autodetected if
-# your server uses ipv6 when communicating with the master server. You
-# can pass an empty string here to explicitly disable the ipv6
-# address.
-#public_ipv6_address = "123A::A123:23A1:A312:12A3:A213:2A13"
+# Maximum simultaneous connections allowed from a single hardware device UUID.
+# Range: min: 1, max: 10
+max_players_per_device = 2
 
-# UDP port to host on. Change this to work around firewalls or run
-# multiple servers on one machine.
-#
-# 43210 is the default and the only port that will show up in the
-# LAN browser tab.
-port = 43210
+# Minimum account age in hours required to join the server (prevents ban evasion).
+# Range: min: 0
+min_age_to_join_in_hours = 24
 
-# Max devices in the party. Note that this does *NOT* mean max
-# players. Any device in the party can have more than one player on
-# it if they have multiple controllers. Also, this number currently
-# includes the server so generally make it 1 bigger than you need.
-max_party_size = 6
+# Minimum account age in hours required to send public chat messages.
+# Range: min: 0
+min_age_to_chat_in_hours = 78
 
-# Max players that can join a session. If present this will override
-# the session's preferred max_players. if a value below 0 is given
-# player limit will be removed.
-session_max_players_override = 8
+# Maximum warnings a player can receive before being kicked/banned.
+# Range: min: 1, max: 10
+max_warn_count = 2
 
-# Options here are 'ffa' (free-for-all), 'teams' and 'coop'
-# (cooperative) This value is ignored if you supply a playlist_code
-# (see below).
-session_type = "ffa"
+# Minutes before a warning expires.
+# Range: min: 1
+warn_cooldown_minutes = 30
 
-# Playlist-code for teams or free-for-all mode sessions.
-# To host your own custom playlists, use the 'share' functionality in the
-# playlist editor in the regular version of the game.
-# This will give you a numeric code you can enter here to host that
-# playlist.
-playlist_code = 12345
+# Prefix text shown when warning a player.
+warn_msg = "WARNING !!!"
 
-# Alternately, you can embed playlist data here instead of using
-# codes. Make sure to set session_type to the correct type for the
-# data here.
-#playlist_inline = []
+# Disconnect message sent when a player exceeds max warnings.
+after_warn_kick_msg = "Enough warnings, Goodbye have a nice day :)"
 
-# Whether to shuffle the playlist or play its games in designated
-# order.
-playlist_shuffle = true
+# Message shown to a player joining the server for the very first time.
+first_time_join_msg = "Welcome to the server,we r saving all your account details and chats"
 
-# If true, keeps team sizes equal by disallowing joining the largest
-# team (teams mode only).
-auto_balance_teams = true
+# Welcome message prefix shown when an existing player rejoins.
+regular_welcome_msg = "Welcome Back"
 
-# The campaign used when in co-op session mode. Do
-# print(ba.app.campaigns) to see available campaign names.
-#coop_campaign = "Easy"
+# Allow players to send messages in in-game chat.
+allow_in_game_chat = true
 
-# The level name within the campaign used in co-op session mode. For
-# campaign name FOO, do print(ba.app.campaigns['FOO'].levels) to see
-# available level names.
-#coop_level = "Onslaught Training"
+# Allow team-only chat channels.
+allow_team_chat = true
 
-# Whether to enable telnet access.
-#
-# IMPORTANT: This option is no longer available, as it was being
-# used for exploits. Live access to the running server is still
-# possible through the mgr.cmd() function in the server script. Run
-# your server through tools such as 'screen' or 'tmux' and you can
-# reconnect to it remotely over a secure ssh connection.
-enable_telnet = false
+# Allow chat-based voting (e.g. 'end' to vote skip).
+allow_votes = true
 
-# Series length in teams mode (7 == 'best-of-7' series; a team must
-# get 4 wins)
-teams_series_length = 7
+# How kick vote prompts are displayed to players.
+# Allowed values: ['chat', 'screen', 'both']
+kick_vote_msg_type = "chat"
 
-# Points to win in free-for-all mode (Points are awarded per game based on
-# performance)
-ffa_series_length = 24
+# Show who initiated a kick vote.
+show_kick_vote_starter_name = true
 
-# If you have a custom stats webpage for your server, you can use
-# this to provide a convenient in-game link to it in the
-# server-browser alongside the server name.
-#
-# if ${ACCOUNT} is present in the string, it will be replaced by the
-# currently-signed-in account's id. To fetch info about an account,
-# your back-end server can use the following url:
-# https://legacy.ballistica.net/accountquery?id=ACCOUNT_ID_HERE
-stats_url = "https://discord.gg/ucyaesh"
+# Score screen animation style shown after a match victory.
+# Allowed values: ['stumbled', 'classic', 'none']
+victory_score_screen = "stumbled"
 
-# If present, the server subprocess will attempt to gracefully exit
-# after this amount of time. A graceful exit can occur at the end of
-# a series or other opportune time. Server-managers set to
-# auto-restart (the default) will then spin up a fresh subprocess.
-# This mechanism can be useful to clear out any memory leaks or
-# other accumulated bad state in the server subprocess.
-clean_exit_minutes = 60
+# Score screen animation style shown after intermediate rounds.
+# Allowed values: ['replay', 'classic', 'none']
+round_score_screen = "replay"
 
-# If present, the server subprocess will shut down immediately after
-# this amount of time. This can be useful as a fallback for
-# clean_exit_time. The server manager will then spin up a fresh
-# server subprocess if auto-restart is enabled (the default).
-unclean_exit_minutes = 90
+# Enable Stumbled Guys score screen animation.
+stumbled_score_screen = true
 
-# If present, the server subprocess will shut down immediately if
-# this amount of time passes with no activity from any players. The
-# server manager will then spin up a fresh server subprocess if
-# auto-restart is enabled (the default).
-idle_exit_minutes = 20
+# Use modern stylized result board display.
+new_result_board = true
 
-# Should the tutorial be shown at the beginning of games?
-show_tutorial = false
+# Automatically balance team counts when players join.
+auto_team_balance = true
 
-# Team names (teams mode only).
-team_names = ["ladoo", "barfi"]
+# Enforce that all teammates wear the same character appearance.
+same_character_for_team = false
 
-# Team colors (teams mode only).
-team_colors = [[0.8, 0.0, 0.6], [0, 1, 0.8]]
+# Enable colorful ambient lighting and map tints.
+colorfull_map = true
 
-# Whether to enable the queue where players can line up before
-# entering your server. Disabling this can be used as a workaround
-# to deal with queue spamming attacks.
-enable_queue = true
+# Show popup damage / hit text when punching or bombing players.
+enable_hit_texts = true
 
-# Protocol version we host with. Currently the default is 33 which
-# still allows older 1.4 game clients to connect. Explicitly setting
-# to 35 no longer allows those clients but adds/fixes a few things
-# such as making camera shake properly work in net games.
-protocol_version = 35
+# Enable animated color transitions for player tags.
+enable_tag_animation = true
 
-# How many seconds individual players from a given account must wait
-# before rejoining the game. This can help suppress exploits
-# involving leaving and rejoining or switching teams rapidly.
-player_rejoin_cooldown = 10.0
+# Show player rank/custom tags above character heads.
+enable_tags = true
+
+# Display top-player rank number above character heads.
+enable_rank = true
+
+# Display remaining player health percentage above character heads.
+enable_hp_tag = true
+
+# Track and record player statistics (kills, deaths, scores).
+enable_stats = true
+
+# Days before seasonal stats leaderboard automatically resets.
+# Range: min: 1
+stats_reset_after_days = 31
+
+# Enable cosmetic particle and aura effects.
+enable_effects = true
+
+# Automatically grant exclusive cosmetic aura to top 5 players.
+enable_top5_effects = true
+
+# Maximum simultaneous cosmetic effects a player can equip.
+# Range: min: 1, max: 10
+max_equipped_effects = 3
+
+# Duration in days rank-based effects remain active.
+# Range: min: 1
+rank_effect_duration_days = 3
+
+# Duration in days shop-purchased effects remain active.
+# Range: min: 1
+shop_effect_duration_days = 6
+
+# -----------------------------------------------------------------------------
+# Automated AFK Kicker
+# -----------------------------------------------------------------------------
+[afk_remover]
+enable = true
+ingame_idle_time_in_secs = 60
+kick_idle_from_lobby = true
+lobby_idle_time_in_secs = 30
+
+# -----------------------------------------------------------------------------
+# Scheduled Day / Night Lighting Cycle
+# -----------------------------------------------------------------------------
+[auto_night_mode]
+enable = true
+start_time = "18:30"
+end_time = "06:00"
+fireflies = true
+fireflies_random_color = false
+
+# -----------------------------------------------------------------------------
+# Web Dashboard Connection
+# -----------------------------------------------------------------------------
+[ballistica_web]
+enable = true
+server_password = "my_secerT_password_very_hard"
+discord_link = "https://discord.gg/ucyaesh"
+
+# -----------------------------------------------------------------------------
+# Lobby Character Selection
+# -----------------------------------------------------------------------------
+[character_chooser]
+enable = true
+
+# -----------------------------------------------------------------------------
+# In-Game Chat Commands
+# -----------------------------------------------------------------------------
+[chat_commands]
+broadcast_command = true
+
+# -----------------------------------------------------------------------------
+# Colorful Explosions
+# -----------------------------------------------------------------------------
+[colorful_explosions]
+enable = true
+
+# -----------------------------------------------------------------------------
+# Coop Mode Thresholds
+# -----------------------------------------------------------------------------
+[coop_mode]
+enable = false
+min_player_to_exit_coop = 3
+
+# -----------------------------------------------------------------------------
+# Custom Server Characters
+# -----------------------------------------------------------------------------
+[custom_characters]
+enable = true
+
+# -----------------------------------------------------------------------------
+# Discord Bot Integration
+# -----------------------------------------------------------------------------
+[discord_bot]
+enable = false
+live_chat = true
+live_stats_channel_id = 925440043672285200
+logs_channel_id = 925440079843958800
+token = "<secret-token-here>"
+
+# -----------------------------------------------------------------------------
+# Discord Webhook Notifications
+# -----------------------------------------------------------------------------
+[discord_webhook]
+enable = false
+webhook_url = "https://discord.com/api/webhooks/82649239/e7s0zyBJIuczXL7_CGSO5WM"
+
+# -----------------------------------------------------------------------------
+# Slow-Motion Instant Replay Camera
+# -----------------------------------------------------------------------------
+[instant_replay]
+enable = true
+duration = 3
+playback_speed = 0.5
+zoom_on_player = true
+zoom_target = "auto"
+zoom_box_size = 4.0
+background_opacity = 0.4
+
+# -----------------------------------------------------------------------------
+# Leaderboard Overlay
+# -----------------------------------------------------------------------------
+[leaderboard]
+enable = true
+bars_behind_name = true
+range = 3
+
+# -----------------------------------------------------------------------------
+# Multi-Factor Authentication
+# -----------------------------------------------------------------------------
+[mfa]
+enable = false
+enforce_for_all_players = false
+enforce_for_accounts = [
+  "HeySmoothy",
+  "test",
+]
+
+# -----------------------------------------------------------------------------
+# Mikirog Quick Turn Movement Physics
+# -----------------------------------------------------------------------------
+[mikirog_quick_turn]
+enable = false
+
+# -----------------------------------------------------------------------------
+# Default Player Spawn Equipment
+# -----------------------------------------------------------------------------
+[player_mod]
+default_bomb = "normal"
+default_bomb_count = 1
+default_boxing_gloves = true
+default_shield = false
+
+# -----------------------------------------------------------------------------
+# Default Playlist IDs
+# -----------------------------------------------------------------------------
+[playlists]
+elim = 412172
+epic = 412173
+ffa = 412175
+ffasmash = 412179
+smash = 412151
+soccer = 412160
+team = 12345
+
+# -----------------------------------------------------------------------------
+# Periodic Score Screen Announcements
+# -----------------------------------------------------------------------------
+[score_screen_announcement]
+enable = true
+msg = [
+  "click stats button to join discord",
+  "watch hey smoothy youtube channel",
+  "visit https://bombsquad-community.web.app",
+  "try command /hud to remove unwanted text on map",
+  "try command /shop to buy effects and tags",
+]
+
+# -----------------------------------------------------------------------------
+# Server Host Information
+# -----------------------------------------------------------------------------
+[server_info]
+owner = "BCS Owner"
+admins = "Admin Team"
+credits = "BombSquad Community Server (BCSv2)"
+custom_text = "Welcome to our BombSquad server! Type 'end' to vote to skip maps, or use /hud to customize your view."
+discord_link = "https://discord.gg/ucyaesh"
+
+# -----------------------------------------------------------------------------
+# Watermarks and On-Map Broadcast Highlights
+# -----------------------------------------------------------------------------
+[text_on_map]
+bottom_left_watermark = "Owner : <owner-name> \nEditor : <bablu>\nScripts : BCS1.8.0"
+top_watermark = "Welcome to server \nIP @IP PORT @PORT"
+
+[text_on_map.center_highlights]
+color = [1, 0, 0]
+random_color = true
+msg = [
+  "type end to start end vote",
+  "start msg with prefix .(dot) to send in game popup msg",
+  "start msg with prefix ,(comma) to send msg to teammates",
+  "BombSquad Community Server - BCS",
+  "Use command /hud to remove unwanted text on map",
+  "Use command /shop to buy effects and tags",
+]
+
+# -----------------------------------------------------------------------------
+# El Patron Custom Powerups
+# -----------------------------------------------------------------------------
+[el_patron_powerups]
+enable = false
+
+[el_patron_powerups.quantity]
+Curse = 1
+"Fire Bombs" = 3
+"Fly Bombs" = 3
+Goodbye = 2
+"Healing Damage" = 1
+Health = 1
+"Ice Bombs" = 3
+"Ice Man" = 1
+"Impact Bombs" = 3
+"Impairment Bombs" = 2
+"Mine Bombs" = 2
+Punch = 3
+Shield = 2
+Speed = 2
+"Sticky Bombs" = 3
+"Tank Shield" = 1
+Triple = 3
+
+[el_patron_powerups.settings]
+"Healing Damage PTG" = 72
+"Powers Gravity" = true
+"Powerup Name" = true
+"Powerup Scale" = 1
+"Powerup Style" = "Auto"
+"Powerup Time" = false
+"Powerup With Shield" = true
+"Tank Shield PTG" = 96
+
+[el_patron_powerups.settings.Powerups]
+Curse = 1
+"Fire Bombs" = 3
+"Fly Bombs" = 3
+Goodbye = 2
+"Healing Damage" = 1
+Health = 1
+"Ice Bombs" = 3
+"Ice Man" = 1
+"Impact Bombs" = 3
+"Impairment Bombs" = 2
+"Mine Bombs" = 2
+Punch = 3
+Shield = 2
+Speed = 2
+"Sticky Bombs" = 3
+"Tank Shield" = 1
+Triple = 3

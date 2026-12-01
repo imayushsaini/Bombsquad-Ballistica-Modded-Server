@@ -217,8 +217,8 @@ def sync_rank_effects(account_id: str) -> None:
     cleanup_expired_effects(account_id)
 
     settings = setting.get_settings_data()
-    if not settings.get("enablestats", True) or not settings.get(
-        "enableTop5effects", True
+    if not settings.get("enable_stats", True) or not settings.get(
+        "enable_top5_effects", True
     ):
         return
 

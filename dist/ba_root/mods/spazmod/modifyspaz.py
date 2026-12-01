@@ -7,7 +7,7 @@ import bascenev1 as bs
 
 _setting = setting.get_settings_data()
 
-if _setting['enableeffects']:
+if _setting.get('enable_effects', True):
     from spazmod import spaz_effects
 
     spaz_effects.apply()
@@ -30,25 +30,26 @@ def update_name():
 
 
 def main(spaz, node, player):
-    if _setting.get('enablehptag', True):
+    if _setting.get('enable_hp_tag', True):
         tag.addhp(node, spaz)
-    if _setting.get('enabletags', True):
+    if _setting.get('enable_tags', True):
         tag.addtag(node, player)
-    if _setting.get('enablerank', True):
+    if _setting.get('enable_rank', True):
         tag.addrank(node, player)
-    if _setting.get('enableping', True):
+    if _setting.get('enable_ping', True):
         tag.addping(node, player)
-    if _setting["playermod"]['default_boxing_gloves']:
+    pmod = _setting.get("player_mod", {})
+    if pmod.get('default_boxing_gloves', True):
         spaz.equip_boxing_gloves()
-    if _setting['playermod']['default_shield']:
+    if pmod.get('default_shield', False):
         spaz.equip_shields()
-    spaz.bomb_type = _setting['playermod']['default_bomb']
-    spaz.bomb_count = _setting['playermod']['default_bomb_count']
+    spaz.bomb_type = pmod.get('default_bomb', 'normal')
+    spaz.bomb_count = pmod.get('default_bomb_count', 1)
     # update_name()  will add threading here later . it was adding delay on game start
 
 
 def getCharacter(player, character):
-    if _setting["sameCharacterForTeam"]:
+    if _setting.get("same_character_for_team", False):
 
         if "character" in player.team.sessionteam.customdata:
             return player.team.sessionteam.customdata["character"]
@@ -70,7 +71,7 @@ def getRandomCharacter(otherthen):
 
 
 def setTeamCharacter():
-    if not _setting["sameCharacterForTeam"]:
+    if not _setting.get("same_character_for_team", False):
         return
     used = []
     teams = bs.get_foreground_host_session().sessionteams

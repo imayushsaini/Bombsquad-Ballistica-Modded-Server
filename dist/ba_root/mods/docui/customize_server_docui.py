@@ -17,7 +17,7 @@ from baclassic._hostuiparts import host_ui_text
 import babase
 import bascenev1 as bs
 
-import private_hud
+from docui import private_hud
 
 if TYPE_CHECKING:
     from typing import Awaitable

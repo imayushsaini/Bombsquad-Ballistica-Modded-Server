@@ -27,10 +27,10 @@ SERVER_DATA_PATH = os.path.join(
     _babase.env()["python_directory_user"], "serverdata" + os.sep
 )
 
-if SETTINGS["discordbot"]["enable"]:
+if SETTINGS.get("discord_bot", {}).get("enable", False):
     from features import discord_bot
 
-WEBHOOK_URL = SETTINGS["discordWebHook"]["webhookURL"]
+WEBHOOK_URL = SETTINGS.get("discord_webhook", {}).get("webhook_url", "")
 
 
 @dataclass
@@ -50,14 +50,14 @@ webhook_queue = []
 def log(msg: str, mtype: str = "sys") -> None:
     """Cache and dumps the log."""
 
-    if SETTINGS["discordbot"]["enable"]:
+    if SETTINGS.get("discord_bot", {}).get("enable", False):
         message = msg.replace("||", "|")
         discord_bot.push_log("***" + mtype + ":***" + message)
 
     current_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     msg = f"{current_time} + : {msg} \n"
 
-    if SETTINGS["discordWebHook"]["enable"]:
+    if SETTINGS.get("discord_webhook", {}).get("enable", False):
         webhook_queue.append(msg.replace("||", "|"))
 
     if mtype == "chat":
@@ -166,6 +166,6 @@ def schedule_webhook():
         time.sleep(8)
 
 
-if SETTINGS["discordWebHook"]["enable"]:
+if SETTINGS.get("discord_webhook", {}).get("enable", False):
     thread = threading.Thread(target=schedule_webhook)
     thread.start()

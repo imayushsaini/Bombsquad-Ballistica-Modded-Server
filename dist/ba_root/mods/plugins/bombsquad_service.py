@@ -163,6 +163,10 @@ def get_server_settings():
     return setting.get_settings_data()
 
 
+def get_server_settings_schema():
+    return setting.get_settings_schema()
+
+
 def update_server_settings(settings):
     logger.log(f'updating server settings, request from web')
     setting.commit(settings)

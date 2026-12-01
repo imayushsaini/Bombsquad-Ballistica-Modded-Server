@@ -8,8 +8,10 @@ setti = setting.get_settings_data()
 
 
 def showScoreScreenAnnouncement():
-    if setti["ScoreScreenAnnouncement"]["enable"]:
+    cfg = setti.get("score_screen_announcement", {})
+    if cfg.get("enable", True):
         color = ((0 + random.random() * 1.0), (0 + random.random() * 1.0),
                  (0 + random.random() * 1.0))
-        msgs = setti["ScoreScreenAnnouncement"]["msg"]
-        bs.broadcastmessage(random.choice(msgs), color=color)
+        msgs = cfg.get("msg", [])
+        if msgs:
+            bs.broadcastmessage(random.choice(msgs), color=color)

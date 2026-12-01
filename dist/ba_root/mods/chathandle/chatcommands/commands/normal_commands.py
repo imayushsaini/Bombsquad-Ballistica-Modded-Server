@@ -535,7 +535,7 @@ def hud_command(arguments: list[str], clientid: int, accountid: str) -> None:
       /hud ping off
       /hud tag on
     """
-    import private_hud
+    from docui import private_hud
     private_hud.hud_command(arguments, clientid, accountid)
 
 
@@ -547,7 +547,7 @@ def night_command(arguments: list[str], clientid: int, accountid: str) -> None:
     Examples:
       /night
     """
-    import private_hud
+    from docui import private_hud
     private_hud.night_command(arguments, clientid, accountid)
 
 
@@ -559,7 +559,7 @@ def day_command(arguments: list[str], clientid: int, accountid: str) -> None:
     Examples:
       /day
     """
-    import private_hud
+    from docui import private_hud
     private_hud.day_command(arguments, clientid, accountid)
 
 
@@ -573,7 +573,7 @@ def zoom_command(arguments: list[str], clientid: int, accountid: str) -> None:
       /zoom on
       /zoom off
     """
-    import private_hud
+    from docui import private_hud
     private_hud.zoom_command(arguments, clientid, accountid)
 
 

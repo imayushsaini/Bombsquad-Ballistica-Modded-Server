@@ -52,10 +52,11 @@ def get_all_stats():
             stats = jsonData["stats"]
             seasonStartDate = datetime.datetime.strptime(
                 jsonData["startDate"], "%d-%m-%Y")
-            _babase.season_ends_in_days = our_settings["statsResetAfterDays"] - (
+            reset_days = our_settings.get("stats_reset_after_days", 31)
+            _babase.season_ends_in_days = reset_days - (
                 datetime.datetime.now() - seasonStartDate).days
             if (datetime.datetime.now() - seasonStartDate).days >= \
-                our_settings["statsResetAfterDays"]:
+                reset_days:
                 backupStatsFile()
                 seasonStartDate = datetime.datetime.now()
                 return statsDefault

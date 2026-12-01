@@ -111,6 +111,12 @@ def get_server_settings():
     return jsonify(bombsquad_service.get_server_settings()), 200
 
 
+@app.route('/api/server-settings/schema', methods=['GET'])
+@check_admin
+def get_server_settings_schema():
+    return jsonify(bombsquad_service.get_server_settings_schema()), 200
+
+
 @app.route('/api/roles', methods=['GET'])
 @check_admin
 def get_roles():

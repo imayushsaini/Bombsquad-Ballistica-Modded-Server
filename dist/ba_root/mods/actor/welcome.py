@@ -8,31 +8,25 @@ import logging
 from typing import TYPE_CHECKING
 
 import bascenev1 as bs
-import _bascenev1
 import babase
-from bascenev1 import _classicassets
+import bcsbasics
+from docui import private_hud
 
 if TYPE_CHECKING:
     from typing import Any
 
 _bg_node: bs.Node | None = None
-_text_node: bs.Node | None = None
 
 
 def nodes_exist() -> bool:
-    """Check if both background image and welcome text nodes currently exist."""
-    global _bg_node, _text_node
-    return (
-        _bg_node is not None
-        and _bg_node.exists()
-        and _text_node is not None
-        and _text_node.exists()
-    )
+    """Check if the welcome background image node currently exists."""
+    global _bg_node
+    return _bg_node is not None and _bg_node.exists()
 
 
 def ensure_nodes() -> bool:
-    """Ensure image and text nodes exist in session.context, recreating if dead."""
-    global _bg_node, _text_node
+    """Ensure welcome image node exists in session.context, recreating if dead."""
+    global _bg_node
     if nodes_exist():
         return True
 
@@ -47,37 +41,17 @@ def ensure_nodes() -> bool:
                     'image',
                     attrs={
                         'fill_screen': False,
-                        'texture': _classicassets.textures.bg.get(),
+                        'texture': bcsbasics.textures.welcome.get(),
                         'tilt_translate': -0.3,
                         'has_alpha_channel': False,
                         'color': (1, 1, 1),
                     },
                 )
                 bs.welcome_bg_node = _bg_node
-
-            if _text_node is None or not _text_node.exists():
-                _text_node = bs.newnode(
-                    'text',
-                    attrs={
-                        'text': '',
-                        'big': True,
-                        'scale': 1,
-                        'position': (0, -1),
-                        'h_align': 'center',
-                        'v_align': 'center',
-                        'h_attach': 'center',
-                        'v_attach': 'center',
-                        'flatness': 1.0,
-                        'shadow': 0.5,
-                        'color': (1.0, 1.0, 1.0),
-                        'front': True,
-                    },
-                )
-                bs.welcome_text_node = _text_node
         return True
     except Exception as e:
         logging.exception(
-            f"Error creating welcome banner nodes in session.context: {e}")
+            f"Error creating welcome banner node in session.context: {e}")
         return False
 
 
@@ -107,17 +81,10 @@ def show_welcome_banner(
     if not ensure_nodes():
         return
 
-    clean_name = display_name.strip() if display_name else ""
-    welcome_text = f"Welcome {clean_name}!" if clean_name else "Welcome!"
-
     try:
         if _bg_node and _bg_node.exists():
-            _bascenev1.set_targeted_node_attr(
-                _bg_node, 'fill_screen', True, clients=[client_id]
-            )
-        if _text_node and _text_node.exists():
-            _bascenev1.set_targeted_node_attr(
-                _text_node, 'text', welcome_text, clients=[client_id]
+            private_hud.set_node_attr_for_client(
+                _bg_node, 'fill_screen', True, client_id
             )
     except Exception as e:
         logging.warning(
@@ -128,12 +95,8 @@ def show_welcome_banner(
     def _revert() -> None:
         try:
             if _bg_node and _bg_node.exists():
-                _bascenev1.set_targeted_node_attr(
-                    _bg_node, 'fill_screen', False, clients=[client_id]
-                )
-            if _text_node and _text_node.exists():
-                _bascenev1.set_targeted_node_attr(
-                    _text_node, 'text', '', clients=[client_id]
+                private_hud.set_node_attr_for_client(
+                    _bg_node, 'fill_screen', False, client_id
                 )
         except Exception as e:
             logging.warning(

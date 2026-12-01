@@ -71,7 +71,7 @@ class CacheData:
 def use_sqlite() -> bool:
     """Check if the SQLite database should be used instead of JSON files."""
     try:
-        return setting.get_settings_data().get("useSqlite", False)
+        return setting.get_settings_data().get("use_sqlite", False)
     except Exception:
         return False
 

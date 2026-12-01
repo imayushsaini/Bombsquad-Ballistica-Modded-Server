@@ -51,7 +51,7 @@ def filter_chat_message(msg, client_id):
         if msg == None:
             return
 
-    if msg in ["end", "dv", "nv", "sm"] and settings["allowVotes"]:
+    if msg in ["end", "dv", "nv", "sm"] and settings.get("allow_votes", True):
         votingmachine.vote(acid, client_id, msg)
 
     if acid in serverdata.clients and serverdata.clients[acid]["verified"]:
@@ -70,15 +70,15 @@ def filter_chat_message(msg, client_id):
                 clients=[client_id])
             return None
         elif servercheck.get_account_age(
-                serverdata.clients[acid]["accountAge"]) < settings[
-                'minAgeToChatInHours']:
+                serverdata.clients[acid]["accountAge"]) < settings.get(
+                'min_age_to_chat_in_hours', 78):
             bs.broadcastmessage("New accounts not allowed to chat here",
                                 transient=True, clients=[client_id])
             return None
         else:
-            if msg.startswith(",") and settings["allowTeamChat"]:
+            if msg.startswith(",") and settings.get("allow_team_chat", True):
                 return command_executor.QuickAccess(msg, client_id)
-            if msg.startswith(".") and settings["allowInGameChat"]:
+            if msg.startswith(".") and settings.get("allow_in_game_chat", True):
                 return command_executor.QuickAccess(msg, client_id)
             try:
                 from tools.local_mute import check_personal_mute_and_send

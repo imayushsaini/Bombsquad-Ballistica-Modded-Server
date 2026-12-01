@@ -18,3 +18,6 @@ dist/ba_root/mods/features/stumbled_score_screen.py
 dist/ba_root/mods/private_hud.py
 dist/ba_root/mods/stats/stats.json
 dist/ba_root/mods/stats/stats.json.backup
+dist/ba_root/mods/docui/private_hud.py
+dist/ba_root/mods/stats/stats.json
+dist/ba_root/mods/stats/stats.json.backup

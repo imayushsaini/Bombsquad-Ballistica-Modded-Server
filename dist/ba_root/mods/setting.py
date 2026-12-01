@@ -1,65 +1,42 @@
-"""Module to update `setting.json`."""
+"""Module to access and update server settings.
+
+Reads and writes TOML format with strict snake_case naming.
+"""
 
 # ba_meta require api 9
-# (see https://ballistica.net/wiki/meta-tag-system)
 
 from __future__ import annotations
 
-import json
-import datetime
-from functools import lru_cache
+from typing import Any, Dict
 
-import _babase
-from typing import TYPE_CHECKING
+from settings.manager import SettingsManager, get_toml_path
 
-if TYPE_CHECKING:
-    pass
-
-SETTINGS_PATH = (_babase.env().get("python_directory_user") or ".") + "/setting.json"
+SETTINGS_PATH = get_toml_path()
 
 
-@lru_cache(maxsize=None)
-def get_settings_data() -> dict:
-    """Returns the dictionary of settings related to the server.
-
-    Returns
-    -------
-    dict
-        settings related to server
-    """
-    with open(SETTINGS_PATH, mode="r", encoding="utf-8") as data:
-        return json.load(data)
+def get_settings_data() -> Dict[str, Any]:
+    """Returns the settings dictionary related to the server."""
+    return SettingsManager.get().get_settings()
 
 
 def refresh_cache() -> None:
-    get_settings_data.cache_clear()
-    # lets cache it again
+    """Clear and reload the cached settings."""
+    SettingsManager.get().clear_cache()
     get_settings_data()
 
 
-def commit(data: dict) -> None:
-    """Commits the data in setting file.
+def commit(data: Dict[str, Any]) -> None:
+    """Commits the data into the TOML settings file.
 
     Parameters
     ----------
     data : dict
-            data to be commited
+        Settings data dictionary to be saved.
     """
-    if is_invalid_time_format(data['autoNightMode']['startTime']) or is_invalid_time_format(data['autoNightMode']['endTime']):
-        data['autoNightMode']['startTime'] = "18:30"
-        data['autoNightMode']['endTime'] = "6:30"
-
-    print("Invalid time setting , resetting night mode time")
-
-    with open(SETTINGS_PATH, mode="w", encoding="utf-8") as setting_file:
-        json.dump(data, setting_file, indent=4)
-    # settings updated ok now update the cache
+    SettingsManager.get().save(data)
     refresh_cache()
 
 
-def is_invalid_time_format(time_string, time_format='%H:%M'):
-    try:
-        datetime.datetime.strptime(time_string, time_format)
-        return False
-    except ValueError:
-        return True
+def get_settings_schema() -> Dict[str, Any]:
+    """Returns the JSON schema describing all setting options, types, and allowed values."""
+    return SettingsManager.get().get_full_schema()

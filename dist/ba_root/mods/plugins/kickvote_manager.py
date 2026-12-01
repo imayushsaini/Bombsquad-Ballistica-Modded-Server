@@ -472,8 +472,8 @@ class CustomHostUIKickVotes(HostUIKickVotes):
         except Exception:
             settings = {}
 
-        show_starter = settings.get("ShowKickVoteStarterName", True)
-        msg_type = settings.get("KickVoteMsgType", "chat")
+        show_starter = settings.get("show_kick_vote_starter_name", True)
+        msg_type = settings.get("kick_vote_msg_type", "chat")
 
         target_name = (
             self.vote.target_name
@@ -504,7 +504,7 @@ class CustomHostUIKickVotes(HostUIKickVotes):
         try:
             import setting
             settings = setting.get_settings_data()
-            if settings.get("ShowKickVoteStarterName", True) and self.vote is not None:
+            if settings.get("show_kick_vote_starter_name", True) and self.vote is not None:
                 starter_name = self.get_host_ui().get_client_name(self.vote.starter_client_id)
                 if starter_name:
                     return f"Kick {name}? (Started by {starter_name})"
@@ -537,7 +537,7 @@ class CustomHostUIClientPage(HostUIClientPage):
         """The page's title: Server Host for client_id -1, else default."""
         if client_id == -1:
             try:
-                import server_host_docui
+                from docui import server_host_docui
                 return server_host_docui.get_server_title()
             except Exception:
                 return "Server Host"
@@ -567,7 +567,7 @@ class CustomHostUIClientPage(HostUIClientPage):
         """Build the member page for client_id viewed by viewer."""
         if client_id == -1:
             try:
-                import server_host_docui
+                from docui import server_host_docui
                 return server_host_docui.build_server_host_page(route, viewer)
             except Exception as exc:
                 print(f"Error building server host page: {exc}")
@@ -738,7 +738,7 @@ class CustomHostUIHandler(HostUIHandler):
         # Server host actions (target_cl_id == -1)
         if target_cl_id == -1:
             try:
-                import server_host_docui
+                from docui import server_host_docui
                 return server_host_docui.handle_server_action(
                     action=action,
                     viewer=viewer,

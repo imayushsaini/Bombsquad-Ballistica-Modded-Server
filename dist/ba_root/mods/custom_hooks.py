@@ -8,6 +8,7 @@
 # pylint: disable=protected-access
 
 from __future__ import annotations
+from tools import depiction_helper as dh
 from tools import servercheck, server_update, logger, playlist, servercontroller
 from tools import notification_manager
 from tools import account
@@ -167,13 +168,16 @@ def _verify_v1_login() -> None:
         else:
             # Retry sign-in once if still not signed in
             plus.sign_in_v1('Local')
+
             def _final_check() -> None:
                 try:
                     if plus.get_v1_account_state() == 'signed_in' and plus.get_v1_account_type() != 'V2':
                         v1_name = get_v1_account_name()
-                        print(f'{Clr.SGRN} Logged in to V1 account: {v1_name} {Clr.RST}')
+                        print(
+                            f'{Clr.SGRN} Logged in to V1 account: {v1_name} {Clr.RST}')
                     else:
-                        print(f'{Clr.SYLW} V1 account state: {plus.get_v1_account_state()} {Clr.RST}')
+                        print(
+                            f'{Clr.SYLW} V1 account state: {plus.get_v1_account_state()} {Clr.RST}')
                 except Exception as exc:
                     logging.exception(f'Error verifying V1 login: {exc}')
             bs.apptimer(1.0, _final_check)
@@ -189,7 +193,7 @@ def handle_account_setup() -> None:
 
     setting.refresh_cache()
     current_settings = setting.get_settings_data()
-    use_v2 = current_settings.get("useV2Account", False)
+    use_v2 = current_settings.get("use_v2_account", False)
 
     # Manage .bsac2 token file path for backup/restore
     mods_dir = os.path.dirname(__file__)
@@ -206,29 +210,35 @@ def handle_account_setup() -> None:
             pass
 
         is_v2_logged_in = (
-            (plus.get_v1_account_state() == 'signed_in' and plus.get_v1_account_type() == 'V2')
+            (plus.get_v1_account_state() ==
+             'signed_in' and plus.get_v1_account_type() == 'V2')
             or (plus.accounts is not None and plus.accounts.primary is not None)
         )
         if is_v2_logged_in:
             account_name = get_v2_account_name()
-            print(f'{Clr.SGRN} Already logged in to V2 account: {account_name} {Clr.RST}')
+            print(
+                f'{Clr.SGRN} Already logged in to V2 account: {account_name} {Clr.RST}')
         else:
             if plus.get_v1_account_state() == 'signed_in':
-                print(f'{Clr.SYLW} Logging out of V1 account to switch to V2... {Clr.RST}')
+                print(
+                    f'{Clr.SYLW} Logging out of V1 account to switch to V2... {Clr.RST}')
                 plus.sign_out_v1()
             print("Account V2 login require ....stay tuned.")
-            bs.apptimer(3, lambda: logging.debug("Starting Account V2 login process...."))
+            bs.apptimer(3, lambda: logging.debug(
+                "Starting Account V2 login process...."))
             bs.apptimer(6, account.AccountUtil)
     else:
         # User wants legacy V1 account
         is_v2_active = (
-            (plus.get_v1_account_state() == 'signed_in' and plus.get_v1_account_type() == 'V2')
+            (plus.get_v1_account_state() ==
+             'signed_in' and plus.get_v1_account_type() == 'V2')
             or (plus.accounts is not None and plus.accounts.primary is not None)
             or (plus.accounts is not None and plus.accounts.have_primary_credentials())
             or (plus.get_v1_account_state() == 'signing_in')
         )
         if is_v2_active:
-            print(f'{Clr.SYLW} V2 account is logged in. Logging out of V2 to switch to legacy V1 account... {Clr.RST}')
+            print(
+                f'{Clr.SYLW} V2 account is logged in. Logging out of V2 to switch to legacy V1 account... {Clr.RST}')
             # Backup .bsac2 so it doesn't auto-login V2 on subsequent restarts
             try:
                 if os.path.exists(bsac2_path):
@@ -318,7 +328,7 @@ def get_victory_score_screen_mode() -> str:
     gen_mode = str(settings.get("score_screen_mode", "")).lower().strip()
     if gen_mode in ("stumbled", "replay", "original"):
         return gen_mode
-    if settings.get("StumbledScoreScreen", False):
+    if settings.get("stumbled_score_screen", False):
         return "stumbled"
     if settings.get("instant_replay", {}).get("enable", True):
         return "replay"
@@ -524,7 +534,7 @@ def on_map_init(func):
         text_on_map.textonmap()
         modifyspaz.setTeamCharacter()
         try:
-            import private_hud
+            from docui import private_hud
             private_hud.apply_day_night_preferences()
         except Exception as e:
             print(f"Error applying day/night preferences on map init: {e}")
@@ -539,7 +549,7 @@ def playerspaz_init(playerspaz: bs.Player, node: bs.Node, player: bs.Player):
     """Runs when player is spawned on map."""
     modifyspaz.main(playerspaz, node, player)
     try:
-        import private_hud
+        from docui import private_hud
         private_hud.handle_player_spawn(player, node)
     except Exception as e:
         print(f"Error handling player spawn in private_hud: {e}")
@@ -547,7 +557,7 @@ def playerspaz_init(playerspaz: bs.Player, node: bs.Node, player: bs.Player):
     if node and node.exists():
         def _on_node_death():
             try:
-                import private_hud
+                from docui import private_hud
                 private_hud.handle_player_death(player)
             except Exception:
                 pass
@@ -607,7 +617,7 @@ def bootstraping():
     _thread.start_new_thread(notification_manager.dump_cache, ())
 
     # import plugins
-    if settings["elPatronPowerups"]["enable"]:
+    if settings.get("el_patron_powerups", {}).get("enable", False):
         from plugins import elPatronPowerups
         elPatronPowerups.enable()
         try:
@@ -615,18 +625,18 @@ def bootstraping():
             creativePowerups.enable()
         except Exception as e:
             logging.exception("Failed to enable creativePowerups:")
-    if settings["mikirogQuickTurn"]["enable"]:
+    if settings.get("mikirog_quick_turn", {}).get("enable", False):
         from plugins import wavedash  # pylint: disable=unused-import
-    if settings["colorful_explosions"]["enable"]:
+    if settings.get("colorful_explosions", {}).get("enable", False):
         from plugins import color_explosion
         color_explosion.enable()
-    if settings["ballistica_web"]["enable"]:
+    if settings.get("ballistica_web", {}).get("enable", False):
         from plugins import bcs_plugin
         bcs_plugin.enable(settings["ballistica_web"]["server_password"])
-    if settings["character_chooser"]["enable"]:
+    if settings.get("character_chooser", {}).get("enable", False):
         from plugins import character_chooser
         character_chooser.enable()
-    if settings["custom_characters"]["enable"]:
+    if settings.get("custom_characters", {}).get("enable", False):
         from plugins import importcustomcharacters
         importcustomcharacters.enable()
 
@@ -644,7 +654,7 @@ def bootstraping():
             stumbled_score_screen.enable()
         except Exception as e:
             logging.exception(f"Failed to enable StumbledScoreScreen: {e}")
-    if settings["colorfullMap"]:
+    if settings.get("colorfull_map", True):
         from plugins import colorfulmaps2
     try:
         from plugins import kickvote_manager
@@ -657,7 +667,7 @@ def bootstraping():
     except Exception as e:
         logging.exception("Failed to enable shop host UI:")
     try:
-        from customize_server_docui import setup_customize_server_host_ui
+        from docui.customize_server_docui import setup_customize_server_host_ui
         setup_customize_server_host_ui()
     except Exception as e:
         logging.exception("Failed to enable customize server host UI:")
@@ -705,13 +715,13 @@ def bootstraping():
 
 def import_discord_bot() -> None:
     """Imports the discord bot."""
-    if settings["discordbot"]["enable"]:
+    if settings.get("discord_bot", {}).get("enable", False):
         from features import discord_bot
-        discord_bot.token = settings["discordbot"]["token"]
-        discord_bot.liveStatsChannelID = settings["discordbot"][
-            "liveStatsChannelID"]
-        discord_bot.logsChannelID = settings["discordbot"]["logsChannelID"]
-        discord_bot.liveChat = settings["discordbot"]["liveChat"]
+        discord_bot.token = settings["discord_bot"]["token"]
+        discord_bot.liveStatsChannelID = settings["discord_bot"][
+            "live_stats_channel_id"]
+        discord_bot.logsChannelID = settings["discord_bot"]["logs_channel_id"]
+        discord_bot.liveChat = settings["discord_bot"]["live_chat"]
         discord_bot.BsDataThread()
         discord_bot.init()
 
@@ -734,7 +744,7 @@ def import_games():
 
 def import_dual_team_score() -> None:
     """Imports the dual team score."""
-    if settings["newResultBoard"]:
+    if settings.get("new_result_board", True):
         dualteamscore.TeamVictoryScoreScreenActivity = newdts.TeamVictoryScoreScreenActivity
         multiteamscore.MultiTeamScoreScreenActivity.show_player_scores = newdts.show_player_scores
         drawscore.DrawScoreScreenActivity = newdts.DrawScoreScreenActivity
@@ -756,7 +766,7 @@ def new_begin(self):
                 logging.exception(
                     f"Error starting instant replay recorder: {e}")
     night_mode()
-    if settings["colorfullMap"]:
+    if settings.get("colorfull_map", True):
         map_fun.decorate_map()
     votingmachine.reset_votes()
     votingmachine.game_started_on = time.time()
@@ -767,7 +777,7 @@ def new_begin(self):
         logging.exception(
             f"Error ensuring welcome banner nodes on game begin: {e}")
     try:
-        import private_hud
+        from docui import private_hud
         private_hud.apply_day_night_preferences()
     except Exception as e:
         print(f"Error applying day/night preferences on game begin: {e}")
@@ -879,12 +889,18 @@ def on_player_join(self, player) -> None:
                                 None) if inputdevice else None
 
             if account_id and client_id is not None and client_id != -1:
-                import private_hud
+                from docui import private_hud
                 # Delay applying preferences on player join so client has finished loading the scene
                 babase.apptimer(2.0, babase.CallStrict(
                     private_hud.apply_preferences_for_client, client_id, account_id))
     except Exception as e:
         print(f"Error applying private HUD on player join: {e}")
+
+    try:
+        import _baclassic
+        _baclassic.mark_roster_dirty()
+    except Exception:
+        pass
 
     org_player_join(self, player)
 
@@ -895,11 +911,12 @@ bs._activity.Activity.on_player_join = on_player_join
 def night_mode() -> None:
     """Checks the time and enables night mode."""
 
-    if settings['autoNightMode']['enable']:
+    if settings.get("auto_night_mode", {}).get("enable", False):
 
         start = datetime.strptime(
-            settings['autoNightMode']['startTime'], "%H:%M")
-        end = datetime.strptime(settings['autoNightMode']['endTime'], "%H:%M")
+            settings["auto_night_mode"].get("start_time", "18:30"), "%H:%M")
+        end = datetime.strptime(
+            settings["auto_night_mode"].get("end_time", "06:00"), "%H:%M")
         now = datetime.now()
 
         if now.time() > start.time() or now.time() < end.time():
@@ -907,10 +924,10 @@ def night_mode() -> None:
 
             activity.globalsnode.tint = (0.5, 0.7, 1.0)
 
-            if settings['autoNightMode']['fireflies']:
+            if settings["auto_night_mode"].get("fireflies", True):
                 try:
                     activity.fireflies_generator(
-                        20, settings['autoNightMode']["fireflies_random_color"])
+                        20, settings["auto_night_mode"].get("fireflies_random_color", False))
                 except:
                     pass
 
@@ -966,7 +983,7 @@ def shutdown(func) -> None:
                                                                            0.5,
                                                                            0.7)
                                                                    })
-        import private_hud
+        from docui import private_hud
         private_hud.register_node(
             bs.get_foreground_host_activity().restart_msg, 'next_match', 'scale', 0.5)
         func(*args, **kwargs)
@@ -990,7 +1007,7 @@ def on_player_request(func) -> bool:
         for current_player in args[0].sessionplayers:
             if current_player.get_account_id() == player.get_account_id():
                 count += 1
-        if count >= settings["maxPlayersPerDevice"]:
+        if count >= settings.get("max_players_per_device", 2):
             bs.broadcastmessage("Reached max players limit per device",
                                 clients=[
                                     player.inputdevice.client_id],
@@ -1039,7 +1056,7 @@ def wrap_player_spaz_init(original_class):
         def handlemessage(self, msg):
             if isinstance(msg, bs.DieMessage):
                 try:
-                    import private_hud
+                    from docui import private_hud
                     private_hud.handle_player_death(self._player)
                 except Exception as e:
                     print(f"Error handling player death in private_hud: {e}")
@@ -1068,8 +1085,8 @@ ClassicAppMode.on_activate = new_classic_app_mode_activate
 
 
 def on_classic_app_mode_active():
-    _bascenev1.set_server_name(settings["HostName"])
-    _bascenev1.hide_player_device_id(settings["Anti-IdRevealer"])
+    _bascenev1.set_server_name(settings.get("host_name", "BombSquad Server"))
+    _bascenev1.hide_player_device_id(settings.get("anti_id_revealer", False))
     if getattr(babase.app, 'classic', None) is not None:
         try:
             from plugins.kickvote_manager import apply_custom_kick_votes
@@ -1132,3 +1149,24 @@ ClassicAppSubsystem.__init__ = _new_classic_app_subsystem_init
 
 if getattr(babase.app, 'classic', None) is not None:
     babase.app.classic.v2_auth_handler = v2_auth_handler
+
+
+def filter_roster_depiction(
+    client_id: int,
+    account_id: str,
+    display_name: str,
+    depiction: dict | None,
+    flag: str,
+) -> dict | str | None:
+    """Custom hook called when constructing the party roster depiction.
+
+    Delegates to features.party_depiction.
+    """
+    from features import party_depiction
+    return party_depiction.filter_roster_depiction(
+        client_id=client_id,
+        account_id=account_id,
+        display_name=display_name,
+        depiction=depiction,
+        flag=flag,
+    )

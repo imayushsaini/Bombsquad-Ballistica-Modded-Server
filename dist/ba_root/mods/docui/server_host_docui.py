@@ -12,7 +12,7 @@ from baclassic._hostuiparts import host_ui_text
 import babase
 import bascenev1 as bs
 
-from customize_server_docui import CustomizeServerMainRoute
+from docui.customize_server_docui import CustomizeServerMainRoute
 
 if TYPE_CHECKING:
     from bacommon.docui.routes import DocUIRoute
@@ -64,7 +64,7 @@ def get_server_info() -> dict[str, str]:
 def get_server_title() -> str:
     """Return the display title for the host page."""
     settings = get_settings()
-    return settings.get('HostName', 'Server Host')
+    return settings.get('host_name', 'Server Host')
 
 
 def get_physics_info() -> str:

@@ -65,7 +65,7 @@ def execute(msg: str, clientid: int) -> str | None:
     if serverdata.muted:
         return None
 
-    if settings.get("ChatCommands", {}).get("BrodcastCommand", False):
+    if settings.get("chat_commands", {}).get("broadcast_command", False):
         return msg
     return None
 

@@ -97,10 +97,15 @@ def addWarn(pb_id, client_id):
     now = time.time()
     player = serverdata.clients[pb_id]
     warn = player['warnCount']
-    if now - player['lastWarned'] <= settings["WarnCooldownMinutes"] * 60:
+    cooldown = settings.get("warn_cooldown_minutes", 30) * 60
+    max_warns = settings.get("max_warn_count", 2)
+    after_kick_msg = settings.get("after_warn_kick_msg", "Enough warnings, Goodbye have a nice day :)")
+    warn_prefix = settings.get("warn_msg", "WARNING !!!")
+
+    if now - player['lastWarned'] <= cooldown:
         warn += 1
-        if warn > settings["maxWarnCount"]:
-            bs.broadcastmessage(settings["afterWarnKickMsg"], color=(1, 0, 0),
+        if warn > max_warns:
+            bs.broadcastmessage(after_kick_msg, color=(1, 0, 0),
                                 transient=True, clients=[client_id])
             logger.log(pb_id + " | kicked for chat spam")
             bs.disconnect_client(client_id)
@@ -108,7 +113,7 @@ def addWarn(pb_id, client_id):
 
         else:
             bs.broadcastmessage(
-                settings["warnMsg"] + f"\n\nWarn Count = {warn}/3!!!",
+                warn_prefix + f"\n\nWarn Count = {warn}/3!!!",
                 color=(1, 0, 0), transient=True, clients=[client_id])
     else:
         warn = 0

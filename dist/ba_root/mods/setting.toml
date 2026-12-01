@@ -1,0 +1,342 @@
+# =============================================================================
+# BombSquad Community Server (BCSv2) Configuration
+# =============================================================================
+# This file defines all server and mod settings in TOML format.
+# All keys strictly follow snake_case naming conventions.
+# Lines beginning with '#' are comments explaining allowed values and purpose.
+# You can edit this file directly, or use the Web API (/api/server-settings).
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# General & Server Settings
+# -----------------------------------------------------------------------------
+# Public display name of the server shown in the lobby and server list.
+host_name = " BCSv2 "
+
+# When enabled, only accounts in whitelist can join the server.
+whitelist = false
+
+# Whether to use BombSquad V2 account system.
+use_v2_account = true
+
+# Use SQLite database engine for storing player data and statistics.
+use_sqlite = true
+
+# Mask account IDs in game roster to protect privacy.
+anti_id_revealer = false
+
+# Allow sending anonymized gameplay stats to community server list.
+contribute_data = true
+
+# Maximum simultaneous player connections allowed from a single IP address.
+# Range: min: 1, max: 20
+max_account_per_ip = 3
+
+# Maximum simultaneous connections allowed from a single hardware device UUID.
+# Range: min: 1, max: 10
+max_players_per_device = 2
+
+# Minimum account age in hours required to join the server (prevents ban evasion).
+# Range: min: 0
+min_age_to_join_in_hours = 24
+
+# Minimum account age in hours required to send public chat messages.
+# Range: min: 0
+min_age_to_chat_in_hours = 78
+
+# Maximum warnings a player can receive before being kicked/banned.
+# Range: min: 1, max: 10
+max_warn_count = 2
+
+# Minutes before a warning expires.
+# Range: min: 1
+warn_cooldown_minutes = 30
+
+# Prefix text shown when warning a player.
+warn_msg = "WARNING !!!"
+
+# Disconnect message sent when a player exceeds max warnings.
+after_warn_kick_msg = "Enough warnings, Goodbye have a nice day :)"
+
+# Message shown to a player joining the server for the very first time.
+first_time_join_msg = "Welcome to the server,we r saving all your account details and chats"
+
+# Welcome message prefix shown when an existing player rejoins.
+regular_welcome_msg = "Welcome Back"
+
+# Allow players to send messages in in-game chat.
+allow_in_game_chat = true
+
+# Allow team-only chat channels.
+allow_team_chat = true
+
+# Allow chat-based voting (e.g. 'end' to vote skip).
+allow_votes = true
+
+# How kick vote prompts are displayed to players.
+# Allowed values: ['chat', 'screen', 'both']
+kick_vote_msg_type = "chat"
+
+# Show who initiated a kick vote.
+show_kick_vote_starter_name = true
+
+# Score screen animation style shown after a match victory.
+# Allowed values: ['stumbled', 'classic', 'none']
+victory_score_screen = "stumbled"
+
+# Score screen animation style shown after intermediate rounds.
+# Allowed values: ['replay', 'classic', 'none']
+round_score_screen = "replay"
+
+# Enable Stumbled Guys score screen animation.
+stumbled_score_screen = true
+
+# Use modern stylized result board display.
+new_result_board = true
+
+# Automatically balance team counts when players join.
+auto_team_balance = true
+
+# Enforce that all teammates wear the same character appearance.
+same_character_for_team = false
+
+# Enable colorful ambient lighting and map tints.
+colorfull_map = true
+
+# Show popup damage / hit text when punching or bombing players.
+enable_hit_texts = true
+
+# Enable animated color transitions for player tags.
+enable_tag_animation = true
+
+# Show player rank/custom tags above character heads.
+enable_tags = true
+
+# Display top-player rank number above character heads.
+enable_rank = true
+
+# Display remaining player health percentage above character heads.
+enable_hp_tag = true
+
+# Enable custom party roster depictions with player colors, character icons, and frames.
+custom_party_depiction = true
+
+# Show player country flag in party window roster.
+enable_roster_country_flag = true
+
+# Track and record player statistics (kills, deaths, scores).
+enable_stats = true
+
+# Days before seasonal stats leaderboard automatically resets.
+# Range: min: 1
+stats_reset_after_days = 31
+
+# Enable cosmetic particle and aura effects.
+enable_effects = true
+
+# Automatically grant exclusive cosmetic aura to top 5 players.
+enable_top5_effects = true
+
+# Maximum simultaneous cosmetic effects a player can equip.
+# Range: min: 1, max: 10
+max_equipped_effects = 3
+
+# Duration in days rank-based effects remain active.
+# Range: min: 1
+rank_effect_duration_days = 3
+
+# Duration in days shop-purchased effects remain active.
+# Range: min: 1
+shop_effect_duration_days = 6
+
+# -----------------------------------------------------------------------------
+# Automated AFK kicker settings for lobby and active games.
+[afk_remover]
+enable = true
+ingame_idle_time_in_secs = 60
+kick_idle_from_lobby = true
+lobby_idle_time_in_secs = 30
+
+# -----------------------------------------------------------------------------
+# Scheduled day/night cycle lighting and firefly effects.
+[auto_night_mode]
+enable = true
+start_time = "18:30"
+end_time = "06:00"
+fireflies = true
+fireflies_random_color = false
+
+# -----------------------------------------------------------------------------
+# Web dashboard connection and server password credentials.
+[ballistica_web]
+enable = true
+server_password = "my_secerT_password_very_hard"
+discord_link = "https://discord.gg/ucyaesh"
+
+# -----------------------------------------------------------------------------
+# Custom character selection plugin from game lobby.
+[character_chooser]
+enable = true
+
+# -----------------------------------------------------------------------------
+# In-game chat command permissions.
+[chat_commands]
+broadcast_command = true
+
+# -----------------------------------------------------------------------------
+# Enable multi-colored bomb explosions.
+[colorful_explosions]
+enable = true
+
+# -----------------------------------------------------------------------------
+# Coop mode exit thresholds when player count decreases.
+[coop_mode]
+enable = false
+min_player_to_exit_coop = 3
+
+# -----------------------------------------------------------------------------
+# Enable loading custom server characters and appearances.
+[custom_characters]
+enable = true
+
+# -----------------------------------------------------------------------------
+# Discord bot integration for live chat, stats, and server logging.
+[discord_bot]
+enable = false
+live_chat = true
+live_stats_channel_id = 925440043672285200
+logs_channel_id = 925440079843958800
+token = "<secret-token-here>"
+
+# -----------------------------------------------------------------------------
+# Discord webhook notification URL for server events and errors.
+[discord_webhook]
+enable = false
+webhook_url = "https://discord.com/api/webhooks/82649239/e7s0zyBJIuczXL7_CGSO5WM"
+
+# -----------------------------------------------------------------------------
+# Custom powerup distribution and settings for El Patron mod.
+[el_patron_powerups]
+enable = false
+
+[el_patron_powerups.quantity]
+Curse = 1
+"Fire Bombs" = 3
+"Fly Bombs" = 3
+Goodbye = 2
+"Healing Damage" = 1
+Health = 1
+"Ice Bombs" = 3
+"Ice Man" = 1
+"Impact Bombs" = 3
+"Impairment Bombs" = 2
+"Mine Bombs" = 2
+Punch = 3
+Shield = 2
+Speed = 2
+"Sticky Bombs" = 3
+"Tank Shield" = 1
+Triple = 3
+
+[el_patron_powerups.settings]
+"Healing Damage PTG" = 72
+"Powers Gravity" = true
+"Powerup Name" = true
+"Powerup Scale" = 1
+"Powerup Style" = "Auto"
+"Powerup Time" = false
+"Powerup With Shield" = true
+"Tank Shield PTG" = 96
+Powerups = { Curse = 1, "Fire Bombs" = 3, "Fly Bombs" = 3, Goodbye = 2, "Healing Damage" = 1, Health = 1, "Ice Bombs" = 3, "Ice Man" = 1, "Impact Bombs" = 3, "Impairment Bombs" = 2, "Mine Bombs" = 2, Punch = 3, Shield = 2, Speed = 2, "Sticky Bombs" = 3, "Tank Shield" = 1, Triple = 3 }
+
+# -----------------------------------------------------------------------------
+# Slow-motion instant replay camera displayed after round ends.
+[instant_replay]
+enable = true
+duration = 3
+playback_speed = 0.5
+zoom_on_player = true
+zoom_target = "auto"
+zoom_box_size = 4.0
+background_opacity = 0.4
+
+# -----------------------------------------------------------------------------
+# Leaderboard overlay settings displayed during matches.
+[leaderboard]
+enable = true
+bars_behind_name = true
+range = 3
+
+# -----------------------------------------------------------------------------
+# Multi-Factor Authentication settings enforcing IP verification for admins.
+[mfa]
+enable = false
+enforce_for_all_players = false
+enforce_for_accounts = ["HeySmoothy", "test"]
+
+# -----------------------------------------------------------------------------
+# Mikirog responsive quick turn movement physics.
+[mikirog_quick_turn]
+enable = false
+
+# -----------------------------------------------------------------------------
+# Default player spawn equipment (boxing gloves, shields, bomb count).
+[player_mod]
+default_bomb = "normal"
+default_bomb_count = 1
+default_boxing_gloves = true
+default_shield = false
+
+# -----------------------------------------------------------------------------
+# Default playlist IDs for each game mode.
+[playlists]
+elim = 412172
+epic = 412173
+ffa = 412175
+ffasmash = 412179
+smash = 412151
+soccer = 412160
+team = 12345
+
+# -----------------------------------------------------------------------------
+# Periodic announcements shown on the score screen.
+[score_screen_announcement]
+enable = true
+msg = [
+  "click stats button to join discord",
+  "watch hey smoothy youtube channel",
+  "visit https://bombsquad-community.web.app",
+  "try command /hud to remove unwanted text on map",
+  "try command /shop to buy effects and tags",
+]
+
+# -----------------------------------------------------------------------------
+# Server information displayed in host DocUI, help pages, and links.
+[server_info]
+owner = "BCS Owner"
+admins = "Admin Team"
+credits = "BombSquad Community Server (BCSv2)"
+custom_text = "Welcome to our BombSquad server! Type 'end' to vote to skip maps, or use /hud to customize your view."
+discord_link = "https://discord.gg/ucyaesh"
+
+# -----------------------------------------------------------------------------
+# Watermarks and center highlight broadcast messages displayed on map.
+[text_on_map]
+bottom_left_watermark = "Owner : <owner-name> \nEditor : <bablu>\nScripts : BCS1.8.0"
+top_watermark = "Welcome to server \nIP @IP PORT @PORT"
+
+[text_on_map.center_highlights]
+color = [
+  1,
+  0,
+  0,
+]
+random_color = true
+msg = [
+  "type end to start end vote",
+  "start msg with prefix .(dot) to send in game popup msg",
+  "start msg with prefix ,(comma) to send msg to teammates",
+  "BombSquad Community Server - BCS",
+  "Use command /hud to remove unwanted text on map",
+  "Use command /shop to buy effects and tags",
+]

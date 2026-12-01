@@ -11,9 +11,9 @@ settings = setting.get_settings_data()
 
 def balanceTeams():
     session = bs.get_foreground_host_session()
-    if settings["coopModeWithLessPlayers"]["enable"] and len(
-        session.sessionplayers) < settings["coopModeWithLessPlayers"][
-        "minPlayerToExitCoop"]:
+    coop_cfg = settings.get("coop_mode", {})
+    if coop_cfg.get("enable", False) and len(
+        session.sessionplayers) < coop_cfg.get("min_player_to_exit_coop", 3):
         playlist.setPlaylist('coop')
         return
     if not isinstance(session, DualTeamSession) or len(
@@ -29,7 +29,7 @@ def balanceTeams():
                 teamBSize += 1
     except:
         pass
-    if settings["autoTeamBalance"]:
+    if settings.get("auto_team_balance", True):
         if abs(teamBSize - teamASize) >= 0:
             if teamBSize > teamASize and teamBSize != 0:
                 movePlayers(1, 0, abs(teamBSize - teamASize) - 1)
@@ -65,21 +65,21 @@ def on_player_join():
     session = bs.get_foreground_host_session()
     if len(session.sessionplayers) > 1:
         return
+    coop_cfg = settings.get("coop_mode", {})
     if isinstance(session, DualTeamSession):
-        if settings["coopModeWithLessPlayers"]["enable"] and len(
-            session.sessionplayers) < settings["coopModeWithLessPlayers"][
-            "minPlayerToExitCoop"]:
+        if coop_cfg.get("enable", False) and len(
+            session.sessionplayers) < coop_cfg.get("min_player_to_exit_coop", 3):
             playlist.setPlaylist('coop')
 
     # this not usefull now ., leave it here for now
     elif isinstance(session, CoopSession):
-        if len(session.sessionplayers) >= settings["coopModeWithLessPlayers"][
-            "minPlayerToExitCoop"]:
+        if len(session.sessionplayers) >= coop_cfg.get("min_player_to_exit_coop", 3):
             playlist.setPlaylist('default')
 
 
 def checkToExitCoop():
     session = bs.get_foreground_host_session()
-    if len(session.sessionplayers) >= settings["coopModeWithLessPlayers"][
-        "minPlayerToExitCoop"] and not serverdata.coopmode:
+    coop_cfg = settings.get("coop_mode", {})
+    if len(session.sessionplayers) >= coop_cfg.get(
+        "min_player_to_exit_coop", 3) and not serverdata.coopmode:
         playlist.setPlaylist('default')
