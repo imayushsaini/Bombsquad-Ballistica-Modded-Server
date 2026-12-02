@@ -384,8 +384,10 @@ log_success "Python package dependencies prepared."
 # Step 10: Interactive Server Configuration
 log_step "Server Configuration"
 CFG_FILE="$INSTALL_DIR/config.json"
-ROLES_FILE="$INSTALL_DIR/dist/ba_root/mods/playersData/roles.json"
-SETTING_FILE="$INSTALL_DIR/dist/ba_root/mods/setting.json"
+DEFAULT_CFG_FILE="$INSTALL_DIR/dist/ba_root/mods/defaults/config.json"
+ROLES_FILE="$INSTALL_DIR/dist/ba_root/mods/playersdata/roles.json"
+MODS_DIR="$INSTALL_DIR/dist/ba_root/mods"
+SETTING_FILE="$MODS_DIR/setting.toml"
 
 if ask_yes_no "Would you like to configure server settings interactively now?" "y"; then
     # Server Name
@@ -429,56 +431,70 @@ if ask_yes_no "Would you like to configure server settings interactively now?" "
         *) CFG_MODE="teams" ;;
     esac
 
-    # Owner PB-ID
-    echo -e "${CYAN}Note: Find your PB-ID in BombSquad -> Settings -> Advanced -> Account Details (e.g. pb-IF48VWkBFQ)${RESET}"
-    ask_prompt "Enter your Owner PB-ID [Press Enter to skip]:" "" CFG_OWNER_ID
+    # Owner / Admin V2 Account ID (a-XXX)
+    echo -e "${CYAN}Note: Find your V2 Account ID (a-XXX) in BombSquad -> Account -> Manage Account (e.g. a-1234567890)${RESET}"
+    while true; do
+        ask_prompt "Enter your Admin/Owner Account ID (a-XXX) [Press Enter to skip]:" "" CFG_OWNER_ID
+        if [ -z "$CFG_OWNER_ID" ] || [[ "$CFG_OWNER_ID" == a-* ]]; then
+            break
+        fi
+        log_warn "Account ID '$CFG_OWNER_ID' does not start with 'a-'. Please enter a V2 Account ID (e.g. a-1234567890), not a pb-XXX ID."
+        if ask_yes_no "Use '$CFG_OWNER_ID' anyway?" "n"; then
+            break
+        fi
+    done
 
     # Server Manager Web Password
     echo -e "${CYAN}Note: Server Manager password for Ballistica Web Stats console (https://bombsquad-community.web.app)${RESET}"
     ask_prompt "Enter Server Manager Web Password [Press Enter to keep default]:" "" CFG_WEB_PASSWORD
 
-    # Safely update config.json, roles.json, and setting.json with Python
-    python3.14 - "$CFG_FILE" "$ROLES_FILE" "$SETTING_FILE" "$CFG_NAME" "$CFG_PORT" "$CFG_MAX_PLAYERS" "$CFG_MODE" "$CFG_OWNER_ID" "$CFG_WEB_PASSWORD" << 'PYEOF'
+    # Safely update config.json, roles.json, and setting.toml with Python
+    python3.14 - "$CFG_FILE" "$DEFAULT_CFG_FILE" "$ROLES_FILE" "$MODS_DIR" "$CFG_NAME" "$CFG_PORT" "$CFG_MAX_PLAYERS" "$CFG_MODE" "$CFG_OWNER_ID" "$CFG_WEB_PASSWORD" << 'PYEOF'
 import sys, json, os
 
 cfg_path = sys.argv[1]
-roles_path = sys.argv[2]
-setting_path = sys.argv[3]
-party_name = sys.argv[4]
-port = int(sys.argv[5])
-max_players = int(sys.argv[6])
-session_type = sys.argv[7]
-owner_id = sys.argv[8].strip()
-web_password = sys.argv[9].strip()
+default_cfg_path = sys.argv[2]
+roles_path = sys.argv[3]
+mods_dir = sys.argv[4]
+party_name = sys.argv[5]
+port = int(sys.argv[6])
+max_players = int(sys.argv[7])
+session_type = sys.argv[8]
+owner_id = sys.argv[9].strip()
+web_password = sys.argv[10].strip()
 
-# Update config.json
-if os.path.exists(cfg_path):
+# Update config.json (fallback to defaults/config.json if missing)
+cfg = {}
+src_cfg = cfg_path if os.path.exists(cfg_path) else (default_cfg_path if os.path.exists(default_cfg_path) else None)
+if src_cfg:
     try:
-        with open(cfg_path, "r", encoding="utf-8") as f:
+        with open(src_cfg, "r", encoding="utf-8") as f:
             cfg = json.load(f)
     except Exception:
         cfg = {}
-    if party_name:
-        cfg["party_name"] = party_name
-    if port:
-        cfg["port"] = port
-    if max_players:
-        cfg["max_party_size"] = max_players
-    if session_type:
-        cfg["session_type"] = session_type
-        # If user explicitly chooses FFA or Co-op, reset playlist_code to null
-        # so it doesn't force-load the default shared Teams playlist (622903)
-        if session_type != "teams":
-            cfg["playlist_code"] = None
-        elif cfg.get("playlist_code") is None:
-            cfg["playlist_code"] = 622903
-    if owner_id:
-        admins = [a for a in cfg.get("admins", []) if not a.startswith("a-YOUR-ID") and not a.startswith("a-ANOTHER-ID")]
-        if owner_id not in admins:
-            admins.append(owner_id)
-        cfg["admins"] = admins
-    with open(cfg_path, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=4)
+
+if party_name:
+    cfg["party_name"] = party_name
+if port:
+    cfg["port"] = port
+if max_players:
+    cfg["max_party_size"] = max_players
+if session_type:
+    cfg["session_type"] = session_type
+    # If user explicitly chooses FFA or Co-op, reset playlist_code to null
+    # so it doesn't force-load the default shared Teams playlist (622903)
+    if session_type != "teams":
+        cfg["playlist_code"] = None
+    elif cfg.get("playlist_code") is None:
+        cfg["playlist_code"] = 622903
+if owner_id:
+    admins = [a for a in cfg.get("admins", []) if not a.startswith("a-YOUR-ID") and not a.startswith("a-ANOTHER-ID")]
+    if owner_id not in admins:
+        admins.append(owner_id)
+    cfg["admins"] = admins
+
+with open(cfg_path, "w", encoding="utf-8") as f:
+    json.dump(cfg, f, indent=4)
 
 # Update roles.json
 if owner_id and os.path.exists(roles_path):
@@ -493,18 +509,21 @@ if owner_id and os.path.exists(roles_path):
     except Exception as e:
         print(f"Warning: could not update roles.json: {e}", file=sys.stderr)
 
-# Update setting.json ballistica_web password if provided (keep HostName untouched)
-if web_password and os.path.exists(setting_path):
+# Update setting.toml via SettingsManager so schema docs & comments are preserved
+if web_password and os.path.isdir(mods_dir):
     try:
-        with open(setting_path, "r", encoding="utf-8") as f:
-            setting = json.load(f)
-        if "ballistica_web" not in setting:
-            setting["ballistica_web"] = {}
-        setting["ballistica_web"]["server_password"] = web_password
-        with open(setting_path, "w", encoding="utf-8") as f:
-            json.dump(setting, f, indent=2)
+        if mods_dir not in sys.path:
+            sys.path.insert(0, mods_dir)
+        from settings.manager import SettingsManager
+        mgr = SettingsManager.get()
+        mgr.clear_cache()
+        settings_data = mgr.get_settings()
+        if "ballistica_web" not in settings_data or not isinstance(settings_data["ballistica_web"], dict):
+            settings_data["ballistica_web"] = {}
+        settings_data["ballistica_web"]["server_password"] = web_password
+        mgr.save(settings_data)
     except Exception as e:
-        print(f"Warning: could not update setting.json: {e}", file=sys.stderr)
+        print(f"Warning: could not update setting.toml: {e}", file=sys.stderr)
 PYEOF
 
     log_success "Configuration updated successfully."
@@ -520,8 +539,8 @@ print_summary() {
     echo -e " ${BOLD}Installation Directory:${RESET}  $INSTALL_DIR"
     echo -e " ${BOLD}Tmux Session Name:${RESET}       $TMUX_SESSION"
     echo -e " ${BOLD}Server Config File:${RESET}      $INSTALL_DIR/config.json"
-    echo -e " ${BOLD}Roles Configuration:${RESET}     $INSTALL_DIR/dist/ba_root/mods/playersData/roles.json"
-    echo -e " ${BOLD}Extra Mod Settings:${RESET}      $INSTALL_DIR/dist/ba_root/mods/setting.json"
+    echo -e " ${BOLD}Roles Configuration:${RESET}     $INSTALL_DIR/dist/ba_root/mods/playersdata/roles.json"
+    echo -e " ${BOLD}Extra Mod Settings:${RESET}      $INSTALL_DIR/dist/ba_root/mods/setting.toml"
     echo -e "----------------------------------------------------------------"
     echo -e " ${BOLD}Tmux Management Cheat Sheet:${RESET}"
     echo -e "   • Attach to console:    ${CYAN}tmux attach -t $TMUX_SESSION${RESET}"
