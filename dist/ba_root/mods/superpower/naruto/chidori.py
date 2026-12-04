@@ -170,7 +170,7 @@ def _execute_strike_on_target(spaz: Spaz, target_node: bs.Node, t_pos: Sequence[
                 pos=t_pos,
                 magnitude=CHIDORI_IMPULSE,
                 velocity_magnitude=18.0,
-                radius=1.5,
+                radius=0.0,
                 force_direction=(dir_x, 0.3, dir_z),
                 hit_type='punch',
                 hit_subtype='default'

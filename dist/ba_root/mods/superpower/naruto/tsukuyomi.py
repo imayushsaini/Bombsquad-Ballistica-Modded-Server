@@ -196,11 +196,6 @@ class TsukuyomiClone(Spaz):
             except Exception:
                 pass
 
-            try:
-                self.node.damage_smoothed = 0.0
-            except Exception:
-                pass
-
             self.node.handlemessage('stand', position[0], position[1], position[2], angle)
 
         bs.emitfx(position=position, count=12, scale=0.8, spread=0.3, chunk_type='spark')

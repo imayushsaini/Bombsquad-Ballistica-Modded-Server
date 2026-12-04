@@ -253,7 +253,10 @@ def install_hooks() -> None:
         _raw_bomb_press(self)
 
     def _dispatch_handlemessage(self: Spaz, msg: Any) -> Any:
-        if isinstance(msg, bs.DieMessage):
+        if isinstance(msg, bs.HitMessage):
+            if msg.radius > 0.0 and msg.velocity_magnitude > 0.0:
+                msg.radius = 0.0
+        elif isinstance(msg, bs.DieMessage):
             for spec in POWER_REGISTRY.values():
                 if spec.on_die is not None:
                     spec.on_die(self)
