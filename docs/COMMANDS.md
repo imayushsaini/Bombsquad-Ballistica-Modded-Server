@@ -16,6 +16,9 @@
 | `/freeze` | `/freeze [all | <player_index>]` | `/ice` | Free | Freeze target player(s) in ice. |
 | `/unfreeze` | `/unfreeze [all | <player_index>]` | `/thaw` | Free | Unfreeze target player(s) from ice. |
 | `/godmode` | `/godmode [all | <player_index>]` | `/gm` | Free | Toggle invincibility and god mode for target player(s). |
+| `/railgun` | `/railgun [all | <player_index>]` | `/rail` | Free | Equip target player(s) with a Railgun. |
+| `/rocketlauncher` | `/rocketlauncher [all | <player_index>]` | `/rocket`, `/rl` | Free | Equip target player(s) with a Rocket Launcher. |
+| `/katana` | `/katana [all | <player_index>]` | - | Free | Equip target player(s) with a Katana. |
 | `/givetickets` | `/givetickets <client_id|player_index|name> <amount>` | `/addtickets` | Free | Grant tickets balance to a player by client ID, player index, or name substring (admin only). |
 
 

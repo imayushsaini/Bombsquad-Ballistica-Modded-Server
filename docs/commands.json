@@ -158,6 +158,41 @@
     "file": "cheats.py"
   },
   {
+    "name": "/railgun",
+    "aliases": [
+      "/rail"
+    ],
+    "category": "Cheats",
+    "shopCost": 0,
+    "usage": "/railgun [all | <player_index>]",
+    "description": "Equip target player(s) with a Railgun.",
+    "examples": [],
+    "file": "cheats.py"
+  },
+  {
+    "name": "/rocketlauncher",
+    "aliases": [
+      "/rocket",
+      "/rl"
+    ],
+    "category": "Cheats",
+    "shopCost": 0,
+    "usage": "/rocketlauncher [all | <player_index>]",
+    "description": "Equip target player(s) with a Rocket Launcher.",
+    "examples": [],
+    "file": "cheats.py"
+  },
+  {
+    "name": "/katana",
+    "aliases": [],
+    "category": "Cheats",
+    "shopCost": 0,
+    "usage": "/katana [all | <player_index>]",
+    "description": "Equip target player(s) with a Katana.",
+    "examples": [],
+    "file": "cheats.py"
+  },
+  {
     "name": "/speed",
     "aliases": [],
     "category": "Fun",
