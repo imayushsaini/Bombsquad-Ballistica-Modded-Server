@@ -269,70 +269,57 @@ def _trigger_chidori_strike_window(spaz: Spaz) -> None:
 
 
 # =====================================================================
-# PLUGIN HOOKS (GRAB -> GRAB -> PUNCH)
+# TRIGGER HANDLERS (GRAB -> GRAB -> PUNCH)
 # =====================================================================
-# ba_meta export babase.Plugin
-class ChidoriPlugin(babase.Plugin):
-    def on_app_running(self) -> None:
-        _old_pickup_press = Spaz.on_pickup_press
+def try_pickup_press(spaz: Spaz) -> bool:
+    """Handle grab press for Chidori combo. Returns True if consumed."""
+    t = bs.time()
+    last_grab = getattr(spaz, '_last_chidori_grab_time', 0.0)
+    spaz._last_chidori_grab_time = t
 
-        def _new_pickup_press(self: Spaz) -> None:
-            if getattr(self, 'is_clone', False) or isinstance(self, SpazBot) or not self.is_alive():
-                _old_pickup_press(self)
-                return
+    if t - last_grab <= DOUBLE_GRAB_WINDOW:
+        spaz._chidori_combo_armed_time = t
+        if spaz.node:
+            bs.emitfx(
+                position=spaz.node.position,
+                count=8,
+                scale=0.7,
+                chunk_type='spark',
+            )
 
-            t = bs.time()
-            last_grab = getattr(self, '_last_chidori_grab_time', 0.0)
-            self._last_chidori_grab_time = t
+    return False
 
-            if t - last_grab <= DOUBLE_GRAB_WINDOW:
-                self._chidori_combo_armed_time = t
-                if self.node:
-                    bs.emitfx(position=self.node.position, count=8, scale=0.7, chunk_type='spark')
 
-            _old_pickup_press(self)
+def try_punch_press(spaz: Spaz) -> bool:
+    """Handle punch press for Chidori combo or active strike. Returns True if consumed."""
+    # If Chidori is charged, open the active strike window and still allow normal punch
+    if getattr(spaz, '_chidori_active', False):
+        _trigger_chidori_strike_window(spaz)
+        return False
 
-        Spaz.on_pickup_press = _new_pickup_press
+    # Check for Grab -> Grab -> Punch charge combo
+    t = bs.time()
+    armed_time = getattr(spaz, '_chidori_combo_armed_time', 0.0)
+    last_chidori = getattr(spaz, '_last_chidori_success', 0.0)
 
-        _old_punch_press = Spaz.on_punch_press
+    if t - armed_time <= PUNCH_COMBO_WINDOW:
+        spaz._chidori_combo_armed_time = 0.0
 
-        def _new_punch_press(self: Spaz) -> None:
-            if getattr(self, 'is_clone', False) or isinstance(self, SpazBot) or not self.is_alive():
-                _old_punch_press(self)
-                return
+        if t - last_chidori >= CHIDORI_COOLDOWN:
+            spaz._last_chidori_success = t
+            _activate_chidori(spaz)
+        else:
+            rem = int(math.ceil(CHIDORI_COOLDOWN - (t - last_chidori)))
+            bs.broadcastmessage(
+                f"CHAKRA RECHARGING ({rem}s)",
+                color=(1, 0.4, 0.4),
+                transient=True,
+            )
 
-            # If Chidori is charged, open the active strike window and throw a normal punch
-            if getattr(self, '_chidori_active', False):
-                _trigger_chidori_strike_window(self)
-                _old_punch_press(self)
-                return
+    return False
 
-            # Check for Grab -> Grab -> Punch charge combo
-            t = bs.time()
-            armed_time = getattr(self, '_chidori_combo_armed_time', 0.0)
-            last_chidori = getattr(self, '_last_chidori_success', 0.0)
 
-            if t - armed_time <= PUNCH_COMBO_WINDOW:
-                self._chidori_combo_armed_time = 0.0
-
-                if t - last_chidori >= CHIDORI_COOLDOWN:
-                    self._last_chidori_success = t
-                    _activate_chidori(self)
-                else:
-                    rem = int(math.ceil(CHIDORI_COOLDOWN - (t - last_chidori)))
-                    bs.broadcastmessage(f"CHAKRA RECHARGING ({rem}s)", color=(1, 0.4, 0.4), transient=True)
-
-            _old_punch_press(self)
-
-        Spaz.on_punch_press = _new_punch_press
-
-        _old_handlemessage = Spaz.handlemessage
-
-        def _new_handlemessage(self: Spaz, msg: Any) -> Any:
-            if isinstance(msg, bs.DieMessage) and getattr(self, '_chidori_active', False):
-                _cleanup_chidori(self)
-            return _old_handlemessage(self, msg)
-
-        Spaz.handlemessage = _new_handlemessage
-
-        print("=== CHIDORI LIGHTNING BLADE PLUGIN LOADED ===")
+def on_die(spaz: Spaz) -> None:
+    """Clean up active Chidori state when the Spaz dies."""
+    if getattr(spaz, '_chidori_active', False):
+        _cleanup_chidori(spaz)

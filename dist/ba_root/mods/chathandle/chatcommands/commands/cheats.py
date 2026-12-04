@@ -2,7 +2,8 @@
 """Cheat chat commands."""
 
 import bascenev1 as bs
-from .handlers import get_target_actors
+from actor.weapon_powerup import are_custom_weapons_enabled, give_weapon
+from .handlers import get_target_actors, send
 from .registry import registry
 
 
@@ -158,3 +159,45 @@ def god_mode(arguments: list[str], clientid: int, accountid: str) -> None:
                 actor._punch_power_scale = 1.2
                 actor.node.hockey = False
                 actor.node.invincible = False
+
+
+def _give_weapon_command(
+    arguments: list[str], clientid: int, weapon_type: str, label: str
+) -> None:
+    if not are_custom_weapons_enabled():
+        send('Custom weapons are disabled in server settings.', clientid)
+        return
+    actors = get_target_actors(arguments, clientid)
+    for actor in actors:
+        give_weapon(actor, weapon_type)
+    if actors:
+        send(f'Equipped {label}!', clientid)
+
+
+@registry.register(['railgun', 'rail'], category='Cheats')
+def railgun(arguments: list[str], clientid: int, accountid: str) -> None:
+    """Equip target player(s) with a Railgun.
+
+    Usage: /railgun [all | <player_index>]
+    """
+    _give_weapon_command(arguments, clientid, 'railgun', 'Railgun')
+
+
+@registry.register(['rocketlauncher', 'rocket', 'rl'], category='Cheats')
+def rocket_launcher(arguments: list[str], clientid: int, accountid: str) -> None:
+    """Equip target player(s) with a Rocket Launcher.
+
+    Usage: /rocketlauncher [all | <player_index>]
+    """
+    _give_weapon_command(
+        arguments, clientid, 'rocket_launcher', 'Rocket Launcher'
+    )
+
+
+@registry.register(['katana'], category='Cheats')
+def katana(arguments: list[str], clientid: int, accountid: str) -> None:
+    """Equip target player(s) with a Katana.
+
+    Usage: /katana [all | <player_index>]
+    """
+    _give_weapon_command(arguments, clientid, 'katana', 'Katana')

@@ -372,6 +372,20 @@ TOP_LEVEL_SCHEMA: Dict[str, FieldMeta] = {
         description="Duration in days shop-purchased effects remain active.",
         category="Effects",
     ),
+    "enable_superpowers_for_all": FieldMeta(
+        name="enable_superpowers_for_all",
+        default=False,
+        type_name="boolean",
+        description="Automatically allow all players to trigger superpowers without explicit grants.",
+        category="Effects",
+    ),
+    "enable_custom_weapons": FieldMeta(
+        name="enable_custom_weapons",
+        default=True,
+        type_name="boolean",
+        description="Enable custom weapon pickups and chat commands (railgun, rocket launcher, katana).",
+        category="Effects",
+    ),
 }
 
 # Descriptions for all nested sections

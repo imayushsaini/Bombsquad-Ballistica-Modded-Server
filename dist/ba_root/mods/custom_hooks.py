@@ -710,6 +710,8 @@ def bootstraping():
     import_discord_bot()
     import_games()
     import_dual_team_score()
+    import superpower
+    superpower.install_hooks()
     logger.log("Server started")
 
 

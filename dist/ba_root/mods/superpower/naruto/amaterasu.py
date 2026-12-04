@@ -550,58 +550,49 @@ def _cast_amaterasu(
 
 
 # =====================================================================
-# PLUGIN INPUT HOOKS (BOMB -> PUNCH -> BOMB)
+# TRIGGER HANDLERS (BOMB -> PUNCH -> BOMB)
 # =====================================================================
-# ba_meta export babase.Plugin
-class AmaterasuPlugin(babase.Plugin):
-    def on_app_running(self) -> None:
-        _old_bomb_press = Spaz.on_bomb_press
-        _old_punch_press = Spaz.on_punch_press
-        _old_punch_release = Spaz.on_punch_release
+def try_bomb_press(
+    spaz: Spaz,
+    raw_punch_press: Callable[[Spaz], None],
+    raw_punch_release: Callable[[Spaz], None],
+) -> bool:
+    """Handle bomb press for Amaterasu combo. Returns True if consumed."""
+    t = bs.time()
+    punch2 = getattr(spaz, '_amaterasu_punch2_time', 0.0)
 
-        def _new_bomb_press(self: Spaz) -> None:
-            if getattr(self, 'is_clone', False) or isinstance(self, SpazBot) or not self.is_alive():
-                _old_bomb_press(self)
-                return
+    # Step 3: Second Bomb press after Bomb -> Punch throws Amaterasu
+    if t - punch2 <= COMBO_STEP_WINDOW:
+        spaz._amaterasu_punch2_time = 0.0
+        spaz._amaterasu_bomb1_time = 0.0
 
-            t = bs.time()
-            punch2 = getattr(self, '_amaterasu_punch2_time', 0.0)
+        last_cast = getattr(spaz, '_last_amaterasu_time', 0.0)
+        if t - last_cast < AMATERASU_COOLDOWN:
+            rem = int(math.ceil(AMATERASU_COOLDOWN - (t - last_cast)))
+            bs.broadcastmessage(
+                f"MANGEKYO RECHARGING ({rem}s)",
+                color=(1.0, 0.35, 0.35),
+                transient=True,
+            )
+            return True
 
-            # Step 3: Second Bomb press after Bomb -> Punch throws Amaterasu
-            if t - punch2 <= COMBO_STEP_WINDOW:
-                self._amaterasu_punch2_time = 0.0
-                self._amaterasu_bomb1_time = 0.0
+        spaz._last_amaterasu_time = t
+        _cast_amaterasu(spaz, raw_punch_press, raw_punch_release)
+        return True
 
-                last_cast = getattr(self, '_last_amaterasu_time', 0.0)
-                if t - last_cast < AMATERASU_COOLDOWN:
-                    rem = int(math.ceil(AMATERASU_COOLDOWN - (t - last_cast)))
-                    bs.broadcastmessage(f"MANGEKYO RECHARGING ({rem}s)", color=(1.0, 0.35, 0.35), transient=True)
-                    return
+    # Step 1: First Bomb press primes the sequence
+    spaz._amaterasu_bomb1_time = t
+    return False
 
-                self._last_amaterasu_time = t
-                _cast_amaterasu(self, _old_punch_press, _old_punch_release)
-                return
 
-            # Step 1: First Bomb press primes the sequence
-            self._amaterasu_bomb1_time = t
-            _old_bomb_press(self)
+def try_punch_press(spaz: Spaz) -> bool:
+    """Handle punch press for Amaterasu combo. Returns True if consumed."""
+    t = bs.time()
+    bomb1 = getattr(spaz, '_amaterasu_bomb1_time', 0.0)
 
-        def _new_punch_press(self: Spaz) -> None:
-            if getattr(self, 'is_clone', False) or isinstance(self, SpazBot) or not self.is_alive():
-                _old_punch_press(self)
-                return
+    # Step 2: Punch press after first Bomb advances the combo
+    if t - bomb1 <= COMBO_STEP_WINDOW:
+        spaz._amaterasu_bomb1_time = 0.0
+        spaz._amaterasu_punch2_time = t
 
-            t = bs.time()
-            bomb1 = getattr(self, '_amaterasu_bomb1_time', 0.0)
-
-            # Step 2: Punch press after first Bomb advances the combo
-            if t - bomb1 <= COMBO_STEP_WINDOW:
-                self._amaterasu_bomb1_time = 0.0
-                self._amaterasu_punch2_time = t
-
-            _old_punch_press(self)
-
-        Spaz.on_bomb_press = _new_bomb_press
-        Spaz.on_punch_press = _new_punch_press
-
-        print("=== AMATERASU BLACK FLAMES PLUGIN LOADED ===")
+    return False

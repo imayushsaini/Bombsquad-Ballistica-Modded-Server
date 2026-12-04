@@ -134,6 +134,12 @@ stats_reset_after_days = 31
 # Enable cosmetic particle and aura effects.
 enable_effects = true
 
+# Automatically allow all players to trigger superpowers without explicit grants.
+enable_superpowers_for_all = true
+
+# Enable custom weapon pickups and chat commands (railgun, rocket launcher, katana).
+enable_custom_weapons = true
+
 # Automatically grant exclusive cosmetic aura to top 5 players.
 enable_top5_effects = true
 

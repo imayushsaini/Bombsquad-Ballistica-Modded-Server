@@ -544,65 +544,63 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
 
 
 # =====================================================================
-# PLUGIN HOOKS (BOMB -> GRAB -> BOMB)
+# TRIGGER HANDLERS (BOMB -> GRAB -> BOMB)
 # =====================================================================
-# ba_meta export babase.Plugin
-class TsukuyomiPlugin(babase.Plugin):
-    def on_app_running(self) -> None:
-        _old_bomb_press = Spaz.on_bomb_press
-        _old_pickup_press = Spaz.on_pickup_press
+def try_bomb_press(spaz: Spaz) -> bool:
+    """Handle bomb press for Tsukuyomi combo. Returns True if consumed."""
+    t = bs.time()
+    grab_time = getattr(spaz, '_tsukuyomi_grab_time', 0.0)
 
-        def _new_bomb_press(self: Spaz) -> None:
-            if getattr(self, 'is_clone', False) or isinstance(self, SpazBot) or not self.is_alive():
-                _old_bomb_press(self)
-                return
+    if t - grab_time <= COMBO_STEP_WINDOW:
+        spaz._tsukuyomi_grab_time = 0.0
+        spaz._tsukuyomi_bomb1_time = 0.0
 
-            t = bs.time()
-            grab_time = getattr(self, '_tsukuyomi_grab_time', 0.0)
+        last_cast = getattr(spaz, '_last_tsukuyomi_time', 0.0)
+        if t - last_cast < TSUKUYOMI_COOLDOWN:
+            rem = int(math.ceil(TSUKUYOMI_COOLDOWN - (t - last_cast)))
+            bs.broadcastmessage(
+                f"MANGEKYO RECHARGING ({rem}s)",
+                color=(1.0, 0.35, 0.35),
+                transient=True,
+            )
+            return True
 
-            if t - grab_time <= COMBO_STEP_WINDOW:
-                self._tsukuyomi_grab_time = 0.0
-                self._tsukuyomi_bomb1_time = 0.0
+        target = _find_tsukuyomi_target(spaz)
+        if target is None:
+            bs.broadcastmessage(
+                "NO TARGET IN RANGE (5.5m)",
+                color=(0.9, 0.4, 0.4),
+                transient=True,
+            )
+            try:
+                if spaz.node and spaz.node.exists():
+                    bs.getsound('error').play(position=spaz.node.position)
+            except Exception:
+                pass
+            return True
 
-                last_cast = getattr(self, '_last_tsukuyomi_time', 0.0)
-                if t - last_cast < TSUKUYOMI_COOLDOWN:
-                    rem = int(math.ceil(TSUKUYOMI_COOLDOWN - (t - last_cast)))
-                    bs.broadcastmessage(f"MANGEKYO RECHARGING ({rem}s)", color=(1.0, 0.35, 0.35), transient=True)
-                    return
+        spaz._last_tsukuyomi_time = t
+        _cast_tsukuyomi(spaz, target)
+        return True
 
-                target = _find_tsukuyomi_target(self)
-                if target is None:
-                    bs.broadcastmessage("NO TARGET IN RANGE (5.5m)", color=(0.9, 0.4, 0.4), transient=True)
-                    try:
-                        bs.getsound('error').play(position=self.node.position)
-                    except Exception:
-                        pass
-                    return
+    spaz._tsukuyomi_bomb1_time = t
+    return False
 
-                self._last_tsukuyomi_time = t
-                _cast_tsukuyomi(self, target)
-                return
 
-            self._tsukuyomi_bomb1_time = t
-            _old_bomb_press(self)
+def try_pickup_press(spaz: Spaz) -> bool:
+    """Handle grab press for Tsukuyomi combo. Returns True if consumed."""
+    t = bs.time()
+    bomb1_time = getattr(spaz, '_tsukuyomi_bomb1_time', 0.0)
 
-        def _new_pickup_press(self: Spaz) -> None:
-            if getattr(self, 'is_clone', False) or isinstance(self, SpazBot) or not self.is_alive():
-                _old_pickup_press(self)
-                return
+    if t - bomb1_time <= COMBO_STEP_WINDOW:
+        spaz._tsukuyomi_bomb1_time = 0.0
+        spaz._tsukuyomi_grab_time = t
+        if spaz.node and spaz.node.exists():
+            bs.emitfx(
+                position=spaz.node.position,
+                count=8,
+                scale=0.65,
+                chunk_type='spark',
+            )
 
-            t = bs.time()
-            bomb1_time = getattr(self, '_tsukuyomi_bomb1_time', 0.0)
-
-            if t - bomb1_time <= COMBO_STEP_WINDOW:
-                self._tsukuyomi_bomb1_time = 0.0
-                self._tsukuyomi_grab_time = t
-                if self.node and self.node.exists():
-                    bs.emitfx(position=self.node.position, count=8, scale=0.65, chunk_type='spark')
-
-            _old_pickup_press(self)
-
-        Spaz.on_bomb_press = _new_bomb_press
-        Spaz.on_pickup_press = _new_pickup_press
-
-        print("=== TSUKUYOMI MANGEKYO GENJUTSU PLUGIN LOADED ===")
+    return False

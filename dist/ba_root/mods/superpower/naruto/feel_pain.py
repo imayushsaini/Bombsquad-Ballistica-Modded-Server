@@ -320,59 +320,52 @@ def _cast_shinra_tensei(caster: Spaz) -> None:
 
 
 # =====================================================================
-# PLUGIN INPUT HOOKS (PUNCH -> GRAB -> PUNCH)
+# TRIGGER HANDLERS (PUNCH -> GRAB -> PUNCH)
 # =====================================================================
-# ba_meta export babase.Plugin
-class FeelPainPlugin(babase.Plugin):
-    def on_app_running(self) -> None:
-        _old_punch_press = Spaz.on_punch_press
-        _old_pickup_press = Spaz.on_pickup_press
+def try_punch_press(spaz: Spaz) -> bool:
+    """Handle punch press for Shinra Tensei combo. Returns True if consumed."""
+    t = bs.time()
+    grab_time = getattr(spaz, '_pain_grab2_time', 0.0)
 
-        def _new_punch_press(self: Spaz) -> None:
-            if getattr(self, 'is_clone', False) or isinstance(self, SpazBot) or not self.is_alive():
-                _old_punch_press(self)
-                return
+    # Step 3: Second Punch after Punch -> Grab unleashes Shinra Tensei
+    if t - grab_time <= COMBO_STEP_WINDOW:
+        spaz._pain_grab2_time = 0.0
+        spaz._pain_punch1_time = 0.0
 
-            t = bs.time()
-            grab_time = getattr(self, '_pain_grab2_time', 0.0)
+        last_cast = getattr(spaz, '_last_pain_time', 0.0)
+        if t - last_cast < PAIN_COOLDOWN:
+            rem = int(math.ceil(PAIN_COOLDOWN - (t - last_cast)))
+            bs.broadcastmessage(
+                f"RINNEGAN RECHARGING ({rem}s)",
+                color=(1.0, 0.45, 0.45),
+                transient=True,
+            )
+            return True
 
-            # Step 3: Second Punch after Punch -> Grab unleashes Shinra Tensei
-            if t - grab_time <= COMBO_STEP_WINDOW:
-                self._pain_grab2_time = 0.0
-                self._pain_punch1_time = 0.0
+        spaz._last_pain_time = t
+        _cast_shinra_tensei(spaz)
+        return True
 
-                last_cast = getattr(self, '_last_pain_time', 0.0)
-                if t - last_cast < PAIN_COOLDOWN:
-                    rem = int(math.ceil(PAIN_COOLDOWN - (t - last_cast)))
-                    bs.broadcastmessage(f"RINNEGAN RECHARGING ({rem}s)", color=(1.0, 0.45, 0.45), transient=True)
-                    return
+    # Step 1: First Punch primes the sequence
+    spaz._pain_punch1_time = t
+    return False
 
-                self._last_pain_time = t
-                _cast_shinra_tensei(self)
-                return
 
-            # Step 1: First Punch primes the sequence
-            self._pain_punch1_time = t
-            _old_punch_press(self)
+def try_pickup_press(spaz: Spaz) -> bool:
+    """Handle grab press for Shinra Tensei combo. Returns True if consumed."""
+    t = bs.time()
+    punch1 = getattr(spaz, '_pain_punch1_time', 0.0)
 
-        def _new_pickup_press(self: Spaz) -> None:
-            if getattr(self, 'is_clone', False) or isinstance(self, SpazBot) or not self.is_alive():
-                _old_pickup_press(self)
-                return
+    # Step 2: Grab after first Punch advances the combo
+    if t - punch1 <= COMBO_STEP_WINDOW:
+        spaz._pain_punch1_time = 0.0
+        spaz._pain_grab2_time = t
+        if spaz.node and spaz.node.exists():
+            bs.emitfx(
+                position=spaz.node.position,
+                count=8,
+                scale=0.6,
+                chunk_type='spark',
+            )
 
-            t = bs.time()
-            punch1 = getattr(self, '_pain_punch1_time', 0.0)
-
-            # Step 2: Grab after first Punch advances the combo
-            if t - punch1 <= COMBO_STEP_WINDOW:
-                self._pain_punch1_time = 0.0
-                self._pain_grab2_time = t
-                if self.node and self.node.exists():
-                    bs.emitfx(position=self.node.position, count=8, scale=0.6, chunk_type='spark')
-
-            _old_pickup_press(self)
-
-        Spaz.on_punch_press = _new_punch_press
-        Spaz.on_pickup_press = _new_pickup_press
-
-        print("=== FEEL PAIN / SHINRA TENSEI JUTSU PLUGIN LOADED ===")
+    return False
