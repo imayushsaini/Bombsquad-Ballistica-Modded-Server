@@ -10,7 +10,6 @@ from babase import CallStrict
 import bascenev1 as bs
 from bascenev1lib.actor import spazappearance
 from bascenev1lib.actor.spaz import Spaz
-from bascenev1lib.actor.spazbot import SpazBot
 
 if TYPE_CHECKING:
     from typing import Sequence, Tuple
@@ -33,7 +32,7 @@ CRIMSON_COLOR = (0.95, 0.12, 0.15)  # Mangekyo Sharingan text & spark accent
 
 
 # =====================================================================
-# CHARACTER RESOLVER & VISUAL DUPLICATOR (FROM shadow_clones.py)
+# CHARACTER RESOLVER & VISUAL DUPLICATOR
 # =====================================================================
 def _resolve_character_name(owner_spaz: Spaz) -> str:
     """Finds the true character profile name used by the player."""
@@ -54,26 +53,23 @@ def _resolve_character_name(owner_spaz: Spaz) -> str:
             if char and char != 'Spaz':
                 return char
 
-        try:
-            full_name = player.getname(full=True)
-            profiles = babase.app.config.get('Player Profiles', {})
-            for prof_name, prof_data in profiles.items():
-                if isinstance(prof_data, dict):
-                    if prof_name in full_name or full_name in prof_name or 'Uchiha' in prof_name:
-                        c = prof_data.get('character') or prof_data.get('CHARACTER') or prof_data.get('Character')
-                        if c:
-                            return c
-        except Exception:
-            pass
-
-    try:
-        apps = getattr(spazappearance, 'appearances', {})
-        for name in apps.keys():
-            nl = name.lower()
-            if any(k in nl for k in ['uchiha', 'sasuke', 'ninja']):
-                return name
-    except Exception:
-        pass
+        # Only check host's local Player Profiles for local players, never remote clients
+        if getattr(player, 'is_local', False):
+            try:
+                full_name = player.getname(full=True)
+                profiles = babase.app.config.get('Player Profiles', {})
+                for prof_name, prof_data in profiles.items():
+                    if isinstance(prof_data, dict):
+                        if prof_name in full_name or full_name in prof_name:
+                            c = (
+                                prof_data.get('character')
+                                or prof_data.get('CHARACTER')
+                                or prof_data.get('Character')
+                            )
+                            if c:
+                                return c
+            except Exception:
+                pass
 
     return 'Spaz'
 
@@ -305,17 +301,26 @@ def _find_tsukuyomi_target(caster: Spaz) -> Spaz | None:
 
 
 def _clear_starter_bomb(caster: Spaz) -> None:
-    """Deletes the bomb spawned by the first press of Bomb -> Grab -> Bomb."""
+    """Deletes any bomb dropped or held during the Bomb -> Grab -> Bomb combo."""
     if not caster.node or not caster.node.exists():
         return
+
+    try:
+        held = getattr(caster.node, 'hold_node', None)
+        if held and held.exists() and held.getnodetype() == 'bomb':
+            held.delete()
+    except Exception:
+        pass
+
     c_pos = caster.node.position
     for n in bs.getnodes():
         if not n.exists() or n.getnodetype() != 'bomb':
             continue
         delegate = n.getdelegate(object)
-        if getattr(delegate, 'owner', None) == caster.source_player:
+        b_player = getattr(delegate, 'source_player', None) or getattr(delegate, 'owner', None)
+        if b_player == caster.source_player:
             bp = n.position
-            if math.hypot(bp[0] - c_pos[0], bp[2] - c_pos[2]) <= 3.5:
+            if math.hypot(bp[0] - c_pos[0], bp[2] - c_pos[2]) <= 4.0:
                 try:
                     n.delete()
                 except Exception:
@@ -411,7 +416,7 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
     })
     t_node.connectattr('torso_position', light, 'position')
 
-    # 4. Spawn 3 Tsukuyomi clones inside activity context using shadow_clones logic
+    # 4. Spawn 3 Tsukuyomi clones inside activity context
     clones: list[TsukuyomiClone] = []
     radius = 1.15
     with act.context:
