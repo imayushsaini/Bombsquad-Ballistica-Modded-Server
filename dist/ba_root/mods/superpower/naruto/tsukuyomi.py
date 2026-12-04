@@ -24,16 +24,32 @@ TSUKUYOMI_RANGE = 5.5            # Max targeting distance (meters)
 
 COMBO_STEP_WINDOW = 0.45         # Max seconds between Bomb -> Grab -> Bomb presses
 STRIKE_INTERVAL = 0.40           # Seconds between shadow clone strikes
-TICK_DAMAGE = 65                 # Damage per ghost strike wave (~390 total over 2.5s)
+TICK_DAMAGE = 65                 # Damage per ghost strike wave (~390 total over 3.0s)
 EXHAUSTION_KNOCKOUT_MS = 1500.0  # 1.5s knockout stun when genjutsu shatters
 
+ENABLE_ARENA_RED_TINT = True     # Set False if you don't want other players' screens tinted red
 CRIMSON_TINT = (0.85, 0.28, 0.28)   # Balanced blood-red sky/arena tint
 CRIMSON_COLOR = (0.95, 0.12, 0.15)  # Mangekyo Sharingan text & spark accent
 
 
 # =====================================================================
-# CHARACTER RESOLVER & VISUAL DUPLICATOR
+# CHARACTER RESOLVER & VISUAL DUPLICATOR (API 9 *_model COMPATIBLE)
 # =====================================================================
+def _get_player_client_id(spaz: Spaz) -> int | None:
+    """Extracts the network client_id for a human Spaz player if available."""
+    player = getattr(spaz, 'source_player', None) or getattr(spaz, 'player', None)
+    if player is None:
+        return None
+    splayer = getattr(player, 'sessionplayer', None)
+    if splayer is None:
+        return None
+    inp = getattr(splayer, 'inputdevice', None)
+    if inp is None:
+        return None
+    cid = getattr(inp, 'client_id', None)
+    return cid if isinstance(cid, int) else None
+
+
 def _resolve_character_name(owner_spaz: Spaz) -> str:
     """Finds the true character profile name used by the player."""
     for attr in ['character', '_character']:
@@ -53,7 +69,6 @@ def _resolve_character_name(owner_spaz: Spaz) -> str:
             if char and char != 'Spaz':
                 return char
 
-        # Only check host's local Player Profiles for local players, never remote clients
         if getattr(player, 'is_local', False):
             try:
                 full_name = player.getname(full=True)
@@ -75,61 +90,65 @@ def _resolve_character_name(owner_spaz: Spaz) -> str:
 
 
 def _copy_spaz_visuals(src_node: bs.Node, dst_node: bs.Node, char_name: str) -> None:
-    """Clones every mesh, texture, scale, and color directly onto the clone node."""
+    """Clones every API 9 model, texture, scale, and color directly onto the clone node."""
     if not dst_node or not dst_node.exists():
         return
 
+    # 1. Fallback from spazappearance registry if available on server
     try:
         apps = getattr(spazappearance, 'appearances', {})
         app = apps.get(char_name)
         if app:
-            mesh_map = [
-                ('head_mesh', app.head_mesh),
-                ('torso_mesh', app.torso_mesh),
-                ('pelvis_mesh', app.pelvis_mesh),
-                ('upper_arm_mesh', app.upper_arm_mesh),
-                ('forearm_mesh', app.forearm_mesh),
-                ('hand_mesh', app.hand_mesh),
-                ('upper_leg_mesh', app.upper_leg_mesh),
-                ('lower_leg_mesh', app.lower_leg_mesh),
-                ('toes_mesh', app.toes_mesh),
+            get_model_fn = getattr(bs, 'getmodel', None) or getattr(bs, 'getmesh', None)
+            model_pairs = [
+                ('head_model', getattr(app, 'head_model', None) or getattr(app, 'head_mesh', None)),
+                ('torso_model', getattr(app, 'torso_model', None) or getattr(app, 'torso_mesh', None)),
+                ('pelvis_model', getattr(app, 'pelvis_model', None) or getattr(app, 'pelvis_mesh', None)),
+                ('upper_arm_model', getattr(app, 'upper_arm_model', None) or getattr(app, 'upper_arm_mesh', None)),
+                ('forearm_model', getattr(app, 'forearm_model', None) or getattr(app, 'forearm_mesh', None)),
+                ('hand_model', getattr(app, 'hand_model', None) or getattr(app, 'hand_mesh', None)),
+                ('upper_leg_model', getattr(app, 'upper_leg_model', None) or getattr(app, 'upper_leg_mesh', None)),
+                ('lower_leg_model', getattr(app, 'lower_leg_model', None) or getattr(app, 'lower_leg_mesh', None)),
+                ('toes_model', getattr(app, 'toes_model', None) or getattr(app, 'toes_mesh', None)),
             ]
-            for attr, mname in mesh_map:
-                try:
+            if get_model_fn is not None:
+                for attr, mname in model_pairs:
                     if mname:
-                        setattr(dst_node, attr, bs.getmesh(mname))
-                except Exception:
-                    pass
+                        try:
+                            setattr(dst_node, attr, get_model_fn(mname))
+                        except Exception:
+                            pass
 
             try:
-                if app.color_texture:
+                if getattr(app, 'color_texture', None):
                     dst_node.color_texture = bs.gettexture(app.color_texture)
-                if app.color_mask_texture:
+                if getattr(app, 'color_mask_texture', None):
                     dst_node.color_mask_texture = bs.gettexture(app.color_mask_texture)
             except Exception:
                 pass
     except Exception:
         pass
 
+    # 2. Direct live node copy (works for all custom server characters & skins)
     if src_node and src_node.exists():
         attrs = [
-            'head_mesh',
-            'torso_mesh',
-            'pelvis_mesh',
-            'upper_arm_mesh',
-            'forearm_mesh',
-            'hand_mesh',
-            'upper_leg_mesh',
-            'lower_leg_mesh',
-            'toes_mesh',
+            'head_model',
+            'torso_model',
+            'pelvis_model',
+            'upper_arm_model',
+            'forearm_model',
+            'hand_model',
+            'upper_leg_model',
+            'lower_leg_model',
+            'toes_model',
             'color_texture',
             'color_mask_texture',
             'color',
             'highlight',
             'style',
-            'head_mesh_scale',
-            'torso_mesh_scale',
-            'pelvis_mesh_scale',
+            'head_model_scale',
+            'torso_model_scale',
+            'pelvis_model_scale',
         ]
         for attr in attrs:
             try:
@@ -180,7 +199,7 @@ class TsukuyomiClone(Spaz):
         self.hitpoints_max = 9999
 
         if self.node and self.node.exists():
-            # Copy exact meshes, textures, scales, and colors from caster
+            # Copy exact API 9 models, textures, scales, and colors from caster
             _copy_spaz_visuals(owner_node, self.node, char_name)
 
             # Apply a subtle crimson-shadow illusion shade over the copied colors
@@ -342,16 +361,9 @@ def _face_clone_toward(clone: TsukuyomiClone, target_pos: Sequence[float]) -> No
         clone.node.move_left_right = dx / mag
         clone.node.move_up_down = -dz / mag
 
-        def _halt() -> None:
-            if clone and clone.node and clone.node.exists():
-                clone.node.move_left_right = 0.0
-                clone.node.move_up_down = 0.0
-
-        bs.timer(0.05, CallStrict(_halt))
-
 
 def _swing_clone_punch(clone: TsukuyomiClone, target_pos: Sequence[float]) -> None:
-    """Executes a full visible punch swing from a clone toward the victim."""
+    """Executes a grounded punch swing from a clone toward the victim."""
     if not clone or not clone.node or not clone.node.exists():
         return
     _face_clone_toward(clone, target_pos)
@@ -388,17 +400,24 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
     anchor_pos = tuple(t_node.position)
     c_pos = caster.node.position
 
-    # 1. Piercing Mangekyo audio & announcement
+    # 1. Piercing Mangekyo audio & private screen message to caster + victim only
     try:
         bs.getsound('laser').play(position=c_pos)
         bs.getsound('powerdown01').play(position=anchor_pos)
     except Exception:
         pass
 
-    bs.broadcastmessage("👁️ TSUKUYOMI! 👁️", color=CRIMSON_COLOR, transient=True)
+    private_clients = [
+        cid for cid in (_get_player_client_id(caster), _get_player_client_id(target))
+        if cid is not None
+    ]
+    if private_clients:
+        bs.screenmessage("👁️ TSUKUYOMI! 👁️", color=CRIMSON_COLOR, transient=True, clients=private_clients)
+    else:
+        bs.screenmessage("👁️ TSUKUYOMI! 👁️", color=CRIMSON_COLOR, transient=True)
 
-    # 2. Shift arena atmosphere to balanced blood-red
-    gnode = getattr(act, 'globalsnode', None)
+    # 2. Shift arena atmosphere to balanced blood-red (optional)
+    gnode = getattr(act, 'globalsnode', None) if ENABLE_ARENA_RED_TINT else None
     orig_tint = None
     if gnode and gnode.exists():
         if not getattr(act, '_tsukuyomi_tint_active', False):
@@ -407,24 +426,24 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
         orig_tint = act._tsukuyomi_orig_tint
         gnode.tint = CRIMSON_TINT
 
-    # 3. Subtle target glow
+    # 3. Localized crimson light on the trapped target
     light = bs.newnode('light', owner=t_node, attrs={
         'color': CRIMSON_COLOR,
-        'radius': 0.35,
-        'intensity': 0.35,
+        'radius': 1.15,
+        'intensity': 0.95,
         'volume_intensity_scale': 0.0
     })
     t_node.connectattr('torso_position', light, 'position')
 
-    # 4. Spawn 3 Tsukuyomi clones inside activity context
+    # 4. Spawn 3 Tsukuyomi clones once on the ground around the victim
     clones: list[TsukuyomiClone] = []
-    radius = 1.15
+    radius = 0.85
     with act.context:
         for i in range(3):
             angle = (2.0 * math.pi * i) / 3.0
             ox = math.cos(angle) * radius
             oz = math.sin(angle) * radius
-            cpos = (anchor_pos[0] + ox, anchor_pos[1] + 0.05, anchor_pos[2] + oz)
+            cpos = (anchor_pos[0] + ox, anchor_pos[1] + 0.02, anchor_pos[2] + oz)
             face_deg = math.degrees(math.atan2(-ox, -oz))
             clone = TsukuyomiClone(owner_spaz=caster, position=cpos, angle=face_deg)
             clones.append(clone)
@@ -458,7 +477,7 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
             except Exception:
                 pass
 
-    # 6. Sensory paralysis loop
+    # 6. Sensory paralysis + grounded clone ring lock (no mid-air StandMessage resets)
     def _trance_lock() -> None:
         if getattr(target, '_tsukuyomi_ended', False):
             return
@@ -492,7 +511,31 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
                 force_x / mag, 0.0, force_z / mag
             )
 
-    # 7. Active clone slash assault every 0.40s
+        # Keep clones smoothly anchored on the ground around the victim
+        for i, cl in enumerate(clones):
+            if not cl or not cl.node or not cl.node.exists():
+                continue
+            angle = (2.0 * math.pi * i) / 3.0
+            ideal_x = anchor_pos[0] + math.cos(angle) * radius
+            ideal_z = anchor_pos[2] + math.sin(angle) * radius
+            cp = cl.node.position
+            cvel = cl.node.velocity
+            cdx = ideal_x - cp[0]
+            cdz = ideal_z - cp[2]
+            c_fx = (cdx * 38.0) - (cvel[0] * 12.0)
+            c_fz = (cdz * 38.0) - (cvel[2] * 12.0)
+            c_mag = math.hypot(c_fx, c_fz)
+            if c_mag > 0.25:
+                cl.node.handlemessage(
+                    'impulse',
+                    cp[0], cp[1] - 0.15, cp[2],
+                    0.0, 0.0, 0.0,
+                    min(c_mag, 55.0), 0.0, 0.0, 0,
+                    c_fx / c_mag, 0.0, c_fz / c_mag
+                )
+            _face_clone_toward(cl, cur_p)
+
+    # 7. Active grounded clone punch assault every 0.40s
     def _ghost_strike() -> None:
         if getattr(target, '_tsukuyomi_ended', False):
             return
@@ -501,14 +544,8 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
             return
 
         cur_tp = t_node.position
-        for i, cl in enumerate(clones):
+        for cl in clones:
             if cl and cl.node and cl.node.exists():
-                angle = (2.0 * math.pi * i) / 3.0
-                ideal_x = cur_tp[0] + math.cos(angle) * radius
-                ideal_z = cur_tp[2] + math.sin(angle) * radius
-                cp = cl.node.position
-                if math.hypot(ideal_x - cp[0], ideal_z - cp[2]) > 0.35:
-                    cl.node.handlemessage(bs.StandMessage(position=(ideal_x, cur_tp[1] + 0.05, ideal_z)))
                 _swing_clone_punch(cl, cur_tp)
 
         bs.emitfx(
@@ -558,19 +595,23 @@ def try_bomb_press(spaz: Spaz) -> bool:
         last_cast = getattr(spaz, '_last_tsukuyomi_time', 0.0)
         if t - last_cast < TSUKUYOMI_COOLDOWN:
             rem = int(math.ceil(TSUKUYOMI_COOLDOWN - (t - last_cast)))
-            bs.broadcastmessage(
+            cid = _get_player_client_id(spaz)
+            bs.screenmessage(
                 f"MANGEKYO RECHARGING ({rem}s)",
                 color=(1.0, 0.35, 0.35),
                 transient=True,
+                clients=[cid] if cid is not None else None,
             )
             return True
 
         target = _find_tsukuyomi_target(spaz)
         if target is None:
-            bs.broadcastmessage(
+            cid = _get_player_client_id(spaz)
+            bs.screenmessage(
                 "NO TARGET IN RANGE (5.5m)",
                 color=(0.9, 0.4, 0.4),
                 transient=True,
+                clients=[cid] if cid is not None else None,
             )
             try:
                 if spaz.node and spaz.node.exists():
