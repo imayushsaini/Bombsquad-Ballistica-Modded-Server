@@ -155,6 +155,10 @@ class WeaponPowerupBox(bs.Actor):
                 bs.WeakCallStrict(self.handlemessage, bs.DieMessage()),
             )
 
+    @override
+    def exists(self) -> bool:
+        return bool(self.node)
+
     def _start_flashing(self) -> None:
         if self.node:
             self.node.flashing = True

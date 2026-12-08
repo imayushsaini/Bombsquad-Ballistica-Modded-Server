@@ -10,6 +10,7 @@ from babase import CallStrict
 import bascenev1 as bs
 from bascenev1lib.actor import spazappearance
 from bascenev1lib.actor.spaz import Spaz
+from bascenev1lib.actor.spazbot import SpazBot
 
 if TYPE_CHECKING:
     from typing import Sequence, Tuple
@@ -32,58 +33,75 @@ CRIMSON_COLOR = (0.95, 0.12, 0.15)  # Mangekyo Sharingan text & spark accent
 
 
 # =====================================================================
-# CHARACTER RESOLVER & VISUAL DUPLICATOR
+# CHARACTER RESOLVER & VISUAL DUPLICATOR (FROM shadow_clones.py)
 # =====================================================================
 def _resolve_character_name(owner_spaz: Spaz) -> str:
     """Finds the true character profile name used by the player."""
-    for attr in ['character', '_character']:
+    for attr in ('character', '_character'):
         val = getattr(owner_spaz, attr, None)
-        if val and val != 'Spaz':
-            return val
+        if val:
+            return str(val)
 
-    player = getattr(owner_spaz, 'player', None) or getattr(owner_spaz, 'source_player', None)
+    player = None
+    if hasattr(owner_spaz, 'getplayer'):
+        try:
+            player = owner_spaz.getplayer(bs.Player, doraise=False)
+        except Exception:
+            player = None
+    if player is None:
+        player = getattr(owner_spaz, 'source_player', None)
+
     if player is not None:
-        char = getattr(player, 'character', None)
-        if char and char != 'Spaz':
-            return char
+        base_char = getattr(player, 'character', None) or 'Spaz'
+        try:
+            from spazmod import modifyspaz
 
-        splayer = getattr(player, 'sessionplayer', None)
-        if splayer is not None:
-            char = getattr(splayer, 'character', None)
-            if char and char != 'Spaz':
-                return char
-
-        # Only check host's local Player Profiles for local players, never remote clients
-        if getattr(player, 'is_local', False):
-            try:
-                full_name = player.getname(full=True)
-                profiles = babase.app.config.get('Player Profiles', {})
-                for prof_name, prof_data in profiles.items():
-                    if isinstance(prof_data, dict):
-                        if prof_name in full_name or full_name in prof_name:
-                            c = (
-                                prof_data.get('character')
-                                or prof_data.get('CHARACTER')
-                                or prof_data.get('Character')
-                            )
-                            if c:
-                                return c
-            except Exception:
-                pass
+            modified = modifyspaz.getCharacter(player, base_char)
+            if modified:
+                return str(modified)
+        except Exception:
+            pass
+        return str(base_char)
 
     return 'Spaz'
 
 
 def _copy_spaz_visuals(src_node: bs.Node, dst_node: bs.Node, char_name: str) -> None:
-    """Clones every mesh, texture, scale, and color directly onto the clone node."""
+    """Clones every mesh, texture, style, and color directly onto the clone node."""
     if not dst_node or not dst_node.exists():
+        return
+
+    if src_node and src_node.exists():
+        attrs = (
+            'head_mesh',
+            'torso_mesh',
+            'pelvis_mesh',
+            'upper_arm_mesh',
+            'forearm_mesh',
+            'hand_mesh',
+            'upper_leg_mesh',
+            'lower_leg_mesh',
+            'toes_mesh',
+            'color_texture',
+            'color_mask_texture',
+            'color',
+            'highlight',
+            'style',
+        )
+        for attr in attrs:
+            try:
+                val = getattr(src_node, attr, None)
+                if val is not None:
+                    setattr(dst_node, attr, val)
+            except Exception:
+                pass
         return
 
     try:
         apps = getattr(spazappearance, 'appearances', {})
         app = apps.get(char_name)
         if app:
-            mesh_map = [
+            mesh_map = (
                 ('head_mesh', app.head_mesh),
                 ('torso_mesh', app.torso_mesh),
                 ('pelvis_mesh', app.pelvis_mesh),
@@ -93,7 +111,7 @@ def _copy_spaz_visuals(src_node: bs.Node, dst_node: bs.Node, char_name: str) -> 
                 ('upper_leg_mesh', app.upper_leg_mesh),
                 ('lower_leg_mesh', app.lower_leg_mesh),
                 ('toes_mesh', app.toes_mesh),
-            ]
+            )
             for attr, mname in mesh_map:
                 try:
                     if mname:
@@ -110,34 +128,6 @@ def _copy_spaz_visuals(src_node: bs.Node, dst_node: bs.Node, char_name: str) -> 
                 pass
     except Exception:
         pass
-
-    if src_node and src_node.exists():
-        attrs = [
-            'head_mesh',
-            'torso_mesh',
-            'pelvis_mesh',
-            'upper_arm_mesh',
-            'forearm_mesh',
-            'hand_mesh',
-            'upper_leg_mesh',
-            'lower_leg_mesh',
-            'toes_mesh',
-            'color_texture',
-            'color_mask_texture',
-            'color',
-            'highlight',
-            'style',
-            'head_mesh_scale',
-            'torso_mesh_scale',
-            'pelvis_mesh_scale',
-        ]
-        for attr in attrs:
-            try:
-                val = getattr(src_node, attr, None)
-                if val is not None:
-                    setattr(dst_node, attr, val)
-            except Exception:
-                pass
 
 
 # =====================================================================
@@ -301,26 +291,17 @@ def _find_tsukuyomi_target(caster: Spaz) -> Spaz | None:
 
 
 def _clear_starter_bomb(caster: Spaz) -> None:
-    """Deletes any bomb dropped or held during the Bomb -> Grab -> Bomb combo."""
+    """Deletes the bomb spawned by the first press of Bomb -> Grab -> Bomb."""
     if not caster.node or not caster.node.exists():
         return
-
-    try:
-        held = getattr(caster.node, 'hold_node', None)
-        if held and held.exists() and held.getnodetype() == 'bomb':
-            held.delete()
-    except Exception:
-        pass
-
     c_pos = caster.node.position
     for n in bs.getnodes():
         if not n.exists() or n.getnodetype() != 'bomb':
             continue
         delegate = n.getdelegate(object)
-        b_player = getattr(delegate, 'source_player', None) or getattr(delegate, 'owner', None)
-        if b_player == caster.source_player:
+        if getattr(delegate, 'owner', None) == caster.source_player:
             bp = n.position
-            if math.hypot(bp[0] - c_pos[0], bp[2] - c_pos[2]) <= 4.0:
+            if math.hypot(bp[0] - c_pos[0], bp[2] - c_pos[2]) <= 3.5:
                 try:
                     n.delete()
                 except Exception:
@@ -382,6 +363,7 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
         return
 
     _clear_starter_bomb(caster)
+    caster._tsukuyomi_active = True
     target._tsukuyomi_trapped = True
     target._tsukuyomi_ended = False
     t_node = target.node
@@ -416,7 +398,7 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
     })
     t_node.connectattr('torso_position', light, 'position')
 
-    # 4. Spawn 3 Tsukuyomi clones inside activity context
+    # 4. Spawn 3 Tsukuyomi clones inside activity context using shadow_clones logic
     clones: list[TsukuyomiClone] = []
     radius = 1.15
     with act.context:
@@ -436,6 +418,8 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
         target._tsukuyomi_ended = True
         target._tsukuyomi_trapped = False
         target._tsukuyomi_timers = []
+        caster._tsukuyomi_active = False
+        caster._tsukuyomi_end_cb = None
 
         if light and light.exists():
             light.delete()
@@ -538,9 +522,17 @@ def _cast_tsukuyomi(caster: Spaz, target: Spaz) -> None:
     lock_timer = bs.Timer(0.02, CallStrict(_trance_lock), repeat=True)
     strike_timer = bs.Timer(STRIKE_INTERVAL, CallStrict(_ghost_strike), repeat=True)
     target._tsukuyomi_timers = [lock_timer, strike_timer]
+    caster._tsukuyomi_end_cb = _end_tsukuyomi
 
     _ghost_strike()
     bs.timer(TSUKUYOMI_DURATION, CallStrict(_end_tsukuyomi))
+
+
+def on_die(spaz: Spaz) -> None:
+    """Clean up active Tsukuyomi clones if the caster dies mid-illusion."""
+    end_cb = getattr(spaz, '_tsukuyomi_end_cb', None)
+    if end_cb is not None:
+        end_cb()
 
 
 # =====================================================================
@@ -556,7 +548,7 @@ def try_bomb_press(spaz: Spaz) -> bool:
         spaz._tsukuyomi_bomb1_time = 0.0
 
         last_cast = getattr(spaz, '_last_tsukuyomi_time', 0.0)
-        if t - last_cast < TSUKUYOMI_COOLDOWN:
+        if getattr(spaz, '_tsukuyomi_active', False) or (t - last_cast < TSUKUYOMI_COOLDOWN):
             rem = int(math.ceil(TSUKUYOMI_COOLDOWN - (t - last_cast)))
             bs.broadcastmessage(
                 f"MANGEKYO RECHARGING ({rem}s)",

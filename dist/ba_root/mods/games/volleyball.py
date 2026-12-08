@@ -198,7 +198,7 @@ class VolleyBallGame(bs.TeamGameActivity[Player, Team]):
         self._swipsound = bs.getsound('swip')
         self._whistle_sound = bs.getsound('refWhistle')
         self.puck_mesh = bs.getmesh('shield')
-        self.puck_tex = bs.gettexture('gameCircleIcon')
+        self.puck_tex = bs.gettexture('eggTex1')
         self._puck_sound = bs.getsound('metalHit')
         self.puck_material = bs.Material()
         self.puck_material.add_actions(actions=(('modify_part_collision',

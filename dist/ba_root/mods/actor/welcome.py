@@ -41,6 +41,7 @@ def ensure_nodes() -> bool:
                     'image',
                     attrs={
                         'fill_screen': False,
+                        'front': True,
                         'texture': bcsbasics.textures.welcome.get(),
                         'tilt_translate': -0.3,
                         'has_alpha_channel': False,

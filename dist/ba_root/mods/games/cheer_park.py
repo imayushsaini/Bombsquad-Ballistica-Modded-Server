@@ -442,7 +442,7 @@ class CheerParkGame(bs.TeamGameActivity[Player, Team]):
             delegate=self,
             attrs={
                 'mesh': bomb_factory.land_mine_mesh,
-                'color_texture': bs.gettexture('puck'),
+                'color_texture': bs.gettexture('puckColor'),
                 'body': 'box',
                 'reflection': 'soft',
                 'reflection_scale': [0.2],

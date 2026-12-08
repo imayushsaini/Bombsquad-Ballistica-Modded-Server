@@ -17,6 +17,12 @@ from .server_host_docui import (
     build_server_host_page,
     handle_server_action,
 )
+from .superpowers_docui import (
+    setup_superpowers_host_ui,
+    SuperpowersRoute,
+    SuperpowersMainRoute,
+    SuperpowersHostUIHandler,
+)
 
 __all__ = [
     'private_hud',
@@ -31,4 +37,8 @@ __all__ = [
     'get_server_title',
     'build_server_host_page',
     'handle_server_action',
+    'setup_superpowers_host_ui',
+    'SuperpowersRoute',
+    'SuperpowersMainRoute',
+    'SuperpowersHostUIHandler',
 ]

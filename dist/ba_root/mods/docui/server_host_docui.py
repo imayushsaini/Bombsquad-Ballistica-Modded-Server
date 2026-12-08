@@ -129,11 +129,10 @@ def build_server_host_page(
     # 1. Notice Banner (if any action occurred)
     if notice:
         rows.append(
-            dui2.ButtonRow(
-                title=host_ui_text(notice),
-                title_color=(0.3, 0.9, 0.4, 1.0),
-                buttons=[],
-                layout=dui2.ButtonRowLayout.FIXED,
+            dui2.TitleRow(
+                text=host_ui_text(notice),
+                color=(0.3, 0.9, 0.4, 1.0),
+                attach=False,
             )
         )
 
@@ -141,11 +140,16 @@ def build_server_host_page(
     admin_str = f" | Admins: {info['admins']}" if info['admins'] else ''
     info_sub1 = f"Owner: {info['owner']}{admin_str} | Physics: {physics_name}"
     rows.append(
-        dui2.ButtonRow(
-            title=host_ui_text(get_server_title()),
-            subtitle=host_ui_text(info_sub1),
-            buttons=[],
-            layout=dui2.ButtonRowLayout.FIXED,
+        dui2.TitleRow(
+            text=host_ui_text(get_server_title()),
+            size=dui2.TitleSize.HEADING,
+            attach=False,
+        )
+    )
+    rows.append(
+        dui2.SubtitleRow(
+            text=host_ui_text(info_sub1),
+            attach=False,
         )
     )
 
@@ -153,10 +157,9 @@ def build_server_host_page(
     desc = info['custom_text'] if info['custom_text'] else f"Credits: {info['credits']}"
     info_sub2 = f"{desc} | Discord: {info['discord_link']}"
     rows.append(
-        dui2.ButtonRow(
-            subtitle=host_ui_text(info_sub2),
-            buttons=[],
-            layout=dui2.ButtonRowLayout.FIXED,
+        dui2.SubtitleRow(
+            text=host_ui_text(info_sub2),
+            attach=False,
         )
     )
 

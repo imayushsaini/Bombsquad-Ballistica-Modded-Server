@@ -27,6 +27,7 @@ from bascenev1lib.actor.spaz import Spaz
 from bascenev1lib.actor.spazbot import SpazBot
 
 import setting
+from superpower import custom_powers, movement
 from superpower.naruto import amaterasu, chidori, feel_pain, tsukuyomi
 
 if TYPE_CHECKING:
@@ -41,6 +42,8 @@ class PowerSpec:
     on_punch_press: Callable[[Spaz], bool] | None = None
     on_pickup_press: Callable[[Spaz], bool] | None = None
     on_bomb_press: Callable[[Spaz], bool] | None = None
+    on_jump_press: Callable[[Spaz], bool] | None = None
+    on_jump_release: Callable[[Spaz], bool] | None = None
     on_die: Callable[[Spaz], None] | None = None
 
 
@@ -49,6 +52,8 @@ _raw_punch_press: Callable[[Spaz], None] = Spaz.on_punch_press
 _raw_punch_release: Callable[[Spaz], None] = Spaz.on_punch_release
 _raw_pickup_press: Callable[[Spaz], None] = Spaz.on_pickup_press
 _raw_bomb_press: Callable[[Spaz], None] = Spaz.on_bomb_press
+_raw_jump_press: Callable[[Spaz], None] = Spaz.on_jump_press
+_raw_jump_release: Callable[[Spaz], None] = Spaz.on_jump_release
 _raw_handlemessage: Callable[[Spaz, Any], Any] = Spaz.handlemessage
 
 # Per-account/player granted power IDs (persists across respawns).
@@ -59,6 +64,26 @@ def _amaterasu_bomb_press(spaz: Spaz) -> bool:
     return amaterasu.try_bomb_press(spaz, _raw_punch_press, _raw_punch_release)
 
 
+# =============================================================================
+# SUPERPOWER TRIGGER REGISTRY
+# =============================================================================
+# IMPORTANT FOR DEVELOPERS:
+# Never assign the same button combo / trigger to more than one superpower!
+# Overlapping triggers cause multiple powers to fire at once or block each
+# other. Before adding a new entry below, verify its trigger is unique against
+# all existing entries:
+#
+#   - feel_pain   : Punch -> Grab -> Punch
+#   - chidori     : Grab -> Grab -> Punch
+#   - amaterasu   : Bomb -> Punch -> Bomb
+#   - tsukuyomi   : Bomb -> Grab -> Bomb
+#   - hockey_dash : Jump -> Jump (hold) -> Release Jump
+#   - air_dash    : Jump -> Jump -> Punch -> Punch
+#   - energy_beam : Punch -> Punch -> Grab
+#   - ground_slam : Jump -> Bomb -> Bomb
+#   - shadow_step : Grab -> Bomb -> Grab
+#   - frost_nova  : Grab -> Punch -> Grab
+# =============================================================================
 POWER_REGISTRY: dict[str, PowerSpec] = {
     'feel_pain': PowerSpec(
         power_id='feel_pain',
@@ -80,6 +105,38 @@ POWER_REGISTRY: dict[str, PowerSpec] = {
         power_id='tsukuyomi',
         on_pickup_press=tsukuyomi.try_pickup_press,
         on_bomb_press=tsukuyomi.try_bomb_press,
+        on_die=tsukuyomi.on_die,
+    ),
+    'hockey_dash': PowerSpec(
+        power_id='hockey_dash',
+        on_jump_press=movement.try_hockey_jump_press,
+        on_jump_release=movement.try_hockey_jump_release,
+        on_die=movement.on_hockey_die,
+    ),
+    'air_dash': PowerSpec(
+        power_id='air_dash',
+        on_jump_press=movement.try_air_dash_jump_press,
+        on_punch_press=movement.try_air_dash_punch_press,
+    ),
+    'energy_beam': PowerSpec(
+        power_id='energy_beam',
+        on_punch_press=custom_powers.try_energy_beam_punch,
+        on_pickup_press=custom_powers.try_energy_beam_pickup,
+    ),
+    'ground_slam': PowerSpec(
+        power_id='ground_slam',
+        on_jump_press=custom_powers.try_ground_slam_jump,
+        on_bomb_press=custom_powers.try_ground_slam_bomb,
+    ),
+    'shadow_step': PowerSpec(
+        power_id='shadow_step',
+        on_pickup_press=custom_powers.try_shadow_step_pickup,
+        on_bomb_press=custom_powers.try_shadow_step_bomb,
+    ),
+    'frost_nova': PowerSpec(
+        power_id='frost_nova',
+        on_pickup_press=custom_powers.try_frost_nova_pickup,
+        on_punch_press=custom_powers.try_frost_nova_punch,
     ),
 }
 
@@ -206,11 +263,26 @@ def _is_eligible_spaz(spaz: Spaz) -> bool:
     )
 
 
+def _dispatch_input(
+    spaz: Spaz,
+    attr_name: str,
+    raw_fn: Callable[[Spaz], None],
+) -> None:
+    if _is_eligible_spaz(spaz):
+        for pid in get_player_powers(spaz):
+            spec = POWER_REGISTRY.get(pid)
+            cb = getattr(spec, attr_name, None) if spec is not None else None
+            if cb is not None and cb(spaz):
+                return
+    raw_fn(spaz)
+
+
 def install_hooks() -> None:
     """Install centralized Spaz input hooks once for all registered superpowers."""
     global _hooks_installed
     global _raw_punch_press, _raw_punch_release
-    global _raw_pickup_press, _raw_bomb_press, _raw_handlemessage
+    global _raw_pickup_press, _raw_bomb_press
+    global _raw_jump_press, _raw_jump_release, _raw_handlemessage
 
     if _hooks_installed:
         return
@@ -220,37 +292,24 @@ def install_hooks() -> None:
     _raw_punch_release = Spaz.on_punch_release
     _raw_pickup_press = Spaz.on_pickup_press
     _raw_bomb_press = Spaz.on_bomb_press
+    _raw_jump_press = Spaz.on_jump_press
+    _raw_jump_release = Spaz.on_jump_release
     _raw_handlemessage = Spaz.handlemessage
 
     def _dispatch_punch_press(self: Spaz) -> None:
-        if _is_eligible_spaz(self):
-            allowed = get_player_powers(self)
-            for pid in allowed:
-                spec = POWER_REGISTRY.get(pid)
-                if spec is not None and spec.on_punch_press is not None:
-                    if spec.on_punch_press(self):
-                        return
-        _raw_punch_press(self)
+        _dispatch_input(self, 'on_punch_press', _raw_punch_press)
 
     def _dispatch_pickup_press(self: Spaz) -> None:
-        if _is_eligible_spaz(self):
-            allowed = get_player_powers(self)
-            for pid in allowed:
-                spec = POWER_REGISTRY.get(pid)
-                if spec is not None and spec.on_pickup_press is not None:
-                    if spec.on_pickup_press(self):
-                        return
-        _raw_pickup_press(self)
+        _dispatch_input(self, 'on_pickup_press', _raw_pickup_press)
 
     def _dispatch_bomb_press(self: Spaz) -> None:
-        if _is_eligible_spaz(self):
-            allowed = get_player_powers(self)
-            for pid in allowed:
-                spec = POWER_REGISTRY.get(pid)
-                if spec is not None and spec.on_bomb_press is not None:
-                    if spec.on_bomb_press(self):
-                        return
-        _raw_bomb_press(self)
+        _dispatch_input(self, 'on_bomb_press', _raw_bomb_press)
+
+    def _dispatch_jump_press(self: Spaz) -> None:
+        _dispatch_input(self, 'on_jump_press', _raw_jump_press)
+
+    def _dispatch_jump_release(self: Spaz) -> None:
+        _dispatch_input(self, 'on_jump_release', _raw_jump_release)
 
     def _dispatch_handlemessage(self: Spaz, msg: Any) -> Any:
         if isinstance(msg, bs.HitMessage):
@@ -265,4 +324,6 @@ def install_hooks() -> None:
     Spaz.on_punch_press = _dispatch_punch_press  # type: ignore[method-assign]
     Spaz.on_pickup_press = _dispatch_pickup_press  # type: ignore[method-assign]
     Spaz.on_bomb_press = _dispatch_bomb_press  # type: ignore[method-assign]
+    Spaz.on_jump_press = _dispatch_jump_press  # type: ignore[method-assign]
+    Spaz.on_jump_release = _dispatch_jump_release  # type: ignore[method-assign]
     Spaz.handlemessage = _dispatch_handlemessage  # type: ignore[method-assign]

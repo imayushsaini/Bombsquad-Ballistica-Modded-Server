@@ -30,7 +30,7 @@ class MagicBox(Bomb):
         blast_radius: float = 2.0,
         source_player: bs.Player | None = None,
         owner: bs.Node | None = None,
-        texture_name: str = 'aliControllerQR',
+        texture_name: str = 'tnt',
         on_die: Callable[[MagicBox], Any] | None = None,
     ) -> None:
         super().__init__(
@@ -100,6 +100,9 @@ class MagicBox(Bomb):
         elif isinstance(msg, bs.DroppedMessage):
             self._holders.discard(msg.node)
             self._schedule_floatyness_update()
+        elif isinstance(msg, bs.HitMessage):
+            if msg.radius > 0.0 and msg.velocity_magnitude > 0.0:
+                msg.radius = 0.0
         elif isinstance(msg, bs.DieMessage):
             if not self._is_dead:
                 self._is_dead = True

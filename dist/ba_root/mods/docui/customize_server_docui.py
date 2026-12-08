@@ -225,34 +225,43 @@ class CustomizeServerHostUIHandler(HostUIHandler):
 
         # 1. Header Info
         rows.append(
-            dui2.ButtonRow(
-                title=host_ui_text('Server & HUD Customization'),
-                subtitle=host_ui_text(
+            dui2.TitleRow(
+                text=host_ui_text('Server & HUD Customization'),
+                size=dui2.TitleSize.HEADING,
+                attach=False,
+            )
+        )
+        rows.append(
+            dui2.SubtitleRow(
+                text=host_ui_text(
                     'Customize HUD visibility, tags, lighting, and camera'
                 ),
-                buttons=[],
-                layout=dui2.ButtonRowLayout.FIXED,
+                attach=False,
             )
         )
 
         # 2. Notice Banner (if any action occurred)
         if msg:
             rows.append(
-                dui2.ButtonRow(
-                    title=host_ui_text(f'Notice: {msg}'),
-                    title_color=(0.3, 0.9, 0.4, 1.0),
-                    buttons=[],
-                    layout=dui2.ButtonRowLayout.FIXED,
+                dui2.TitleRow(
+                    text=host_ui_text(f'Notice: {msg}'),
+                    color=(0.3, 0.9, 0.4, 1.0),
+                    attach=False,
                 )
             )
 
         # 3. Quick Presets Section
         rows.append(
-            dui2.ButtonRow(
-                title=host_ui_text('Quick Presets (/hud)'),
-                subtitle=host_ui_text('Instant UI visibility configurations'),
-                buttons=[],
-                layout=dui2.ButtonRowLayout.FIXED,
+            dui2.TitleRow(
+                text=host_ui_text('Quick Presets (/hud)'),
+                size=dui2.TitleSize.HEADING,
+                attach=False,
+            )
+        )
+        rows.append(
+            dui2.SubtitleRow(
+                text=host_ui_text('Instant UI visibility configurations'),
+                attach=False,
             )
         )
 
@@ -310,10 +319,10 @@ class CustomizeServerHostUIHandler(HostUIHandler):
 
         # 4. Checkboxes: Player Head Tags
         rows.append(
-            dui2.ButtonRow(
-                title=host_ui_text('--- Player Head Tags ---'),
-                buttons=[],
-                layout=dui2.ButtonRowLayout.FIXED,
+            dui2.TitleRow(
+                text=host_ui_text('Player Head Tags'),
+                size=dui2.TitleSize.HEADING,
+                attach=False,
             )
         )
 
@@ -335,10 +344,10 @@ class CustomizeServerHostUIHandler(HostUIHandler):
 
         # 5. Checkboxes: Map Overlays & Text
         rows.append(
-            dui2.ButtonRow(
-                title=host_ui_text('--- Map Overlays & Text ---'),
-                buttons=[],
-                layout=dui2.ButtonRowLayout.FIXED,
+            dui2.TitleRow(
+                text=host_ui_text('Map Overlays & Text'),
+                size=dui2.TitleSize.HEADING,
+                attach=False,
             )
         )
 
@@ -376,10 +385,10 @@ class CustomizeServerHostUIHandler(HostUIHandler):
 
         # 6. Environment & Camera Settings
         rows.append(
-            dui2.ButtonRow(
-                title=host_ui_text('--- Environment & Camera ---'),
-                buttons=[],
-                layout=dui2.ButtonRowLayout.FIXED,
+            dui2.TitleRow(
+                text=host_ui_text('Environment & Camera'),
+                size=dui2.TitleSize.HEADING,
+                attach=False,
             )
         )
 
