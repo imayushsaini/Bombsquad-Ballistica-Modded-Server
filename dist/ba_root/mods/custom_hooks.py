@@ -672,6 +672,11 @@ def bootstraping():
     except Exception as e:
         logging.exception("Failed to enable customize server host UI:")
     try:
+        from docui.superpowers_docui import setup_superpowers_host_ui
+        setup_superpowers_host_ui()
+    except Exception as e:
+        logging.exception("Failed to enable superpowers host UI:")
+    try:
         pass
         # from tools import healthcheck
         # healthcheck.main()
